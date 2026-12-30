@@ -40,6 +40,14 @@ InvitationExpired = _make("InvitationExpired", 410, "INVITATION_EXPIRED", "Invit
 IdempotencyMismatch = _make(
     "IdempotencyMismatch", 422, "IDEMPOTENCY_MISMATCH", "Clé d'idempotence réutilisée avec un autre corps."
 )
+ApprovalStale = _make(
+    "ApprovalStale", 409, "APPROVAL_STALE", "La proposition a changé : une nouvelle approbation est nécessaire."
+)
+ActionExpired = _make("ActionExpired", 410, "ACTION_EXPIRED", "Cette proposition a expiré.")
+QuotaExceeded = _make("QuotaExceeded", 429, "QUOTA_EXCEEDED", "Quota de l'assistant atteint pour ce mois.")
+AssistantUnavailable = _make(
+    "AssistantUnavailable", 503, "ASSISTANT_UNAVAILABLE", "L'assistant est indisponible. Utilisez les formulaires."
+)
 RateLimited = _make("RateLimited", 429, "RATE_LIMITED", "Trop de tentatives. Réessayez plus tard.")
 
 

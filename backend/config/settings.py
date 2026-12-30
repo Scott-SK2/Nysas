@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.missions",
     "apps.notifications",
     "apps.audit",
+    "apps.assistant",
 ]
 
 MIDDLEWARE = [
@@ -151,6 +152,7 @@ CELERY_BEAT_SCHEDULE = {
     "send_due_reminders": {"task": "agenda.send_due_reminders", "schedule": 60.0},
     "process_response_deadlines": {"task": "missions.process_response_deadlines", "schedule": 60.0},
     "flag_due_missions": {"task": "missions.flag_due_missions", "schedule": 900.0},
+    "expire_actions": {"task": "assistant.expire_actions", "schedule": 60.0},
 }
 
 # Valeurs par défaut du chapitre 15, configurables.
@@ -165,7 +167,23 @@ NYSAS = {
     "OUTBOX_BACKOFF_MINUTES": [1, 5, 15, 60, 240],
     "MFA_ENFORCED": env.bool("MFA_ENFORCED", default=True),
     "MFA_ISSUER": "NYSAS",
+    # Assistant (chapitre 8 et défauts du chapitre 15)
+    "ASSISTANT_ROLES": env.list("ASSISTANT_ROLES", default=["owner", "org_admin"]),
+    "ASSISTANT_MESSAGES_PER_MINUTE": 20,
+    "ASSISTANT_MAX_READ_CALLS": 5,
+    "ASSISTANT_ACTION_VALIDITY_MINUTES": 15,
+    "ASSISTANT_MONTHLY_REQUESTS_PER_TENANT": env.int("ASSISTANT_MONTHLY_REQUESTS_PER_TENANT", default=5000),
+    "ASSISTANT_QUOTA_ALERT_RATIO": 0.8,
+    "REMINDER_DAY_BEFORE_TIME": env("REMINDER_DAY_BEFORE_TIME", default="18:00"),
 }
+
+# Fournisseur LLM : chemin d'import d'une classe LLMProvider, ou vide (assistant indisponible, formulaires).
+LLM_PROVIDER = env("LLM_PROVIDER", default="")
+LLM_MODEL = env("LLM_MODEL", default="")
+LLM_API_KEY = env("LLM_API_KEY", default="")
+# Prix par million de jetons, pour le coût estimé (8.8).
+LLM_INPUT_PRICE = env.float("LLM_INPUT_PRICE", default=0.0)
+LLM_OUTPUT_PRICE = env.float("LLM_OUTPUT_PRICE", default=0.0)
 
 LOGGING = {
     "version": 1,

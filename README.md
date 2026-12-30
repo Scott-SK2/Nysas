@@ -10,13 +10,20 @@ La référence est le cahier des charges développeurs v1.0 ; les numéros entre
 | S0 | Dépôt, CI, environnement local, schéma, contrat OpenAPI | Fait côté API. Staging et maquettes d'écrans à faire. |
 | S1 | Comptes, MFA, organisations, invitations, équipes, permissions, audit, e-mails | Fait. |
 | S2 | Agenda, missions, affectations, états, commentaires, sous-tâches | Fait, sauf les pièces jointes. |
-| S3 | Assistant texte, outils, approbations | À faire. |
+| S3 | Assistant texte, outils, politique, approbations, groupes d'actions | Fait avec un fournisseur factice. Reste à brancher un vrai fournisseur et à mesurer le jeu de 100 commandes. |
 | S4 | Dictée, push, préférences, plages silencieuses | À faire (l'outbox et les rappels existent). |
 | S5 | Export, suppression de compte, durcissement, tests de bout en bout | À faire. |
 | Web, mobile | Next.js, Expo, client d'API généré | À faire. |
 
-Le scénario de référence (2.1) fonctionne sans IA, de bout en bout, par l'API :
-`backend/tests/test_scenario_captation.py`.
+Le scénario de référence (2.1) fonctionne de bout en bout par l'API, sans IA
+(`backend/tests/test_scenario_captation.py`) et avec IA (`backend/tests/test_assistant.py`).
+
+### Brancher un fournisseur de modèle
+
+L'assistant répond 503 `ASSISTANT_UNAVAILABLE` tant que `LLM_PROVIDER` est vide ; l'interface propose alors
+les formulaires. Pour brancher un fournisseur, écrire une classe qui hérite de `LLMProvider`
+(`backend/apps/assistant/llm.py`, une seule méthode `complete`) et donner son chemin d'import dans
+`LLM_PROVIDER`. Rien d'autre ne change : outils, politique et approbations sont côté serveur.
 
 ## Démarrer en local
 
@@ -72,6 +79,7 @@ python manage.py spectacular --validate --fail-on-warn --file ../docs/openapi.ya
 | `test_concurrency.py` | Acceptations, modifications, rappels et requêtes rejouées en simultané |
 | `test_scenario_captation.py` | Le scénario 2.1 et les stories US-03 à US-08, US-18 |
 | `test_accounts.py`, `test_organizations.py`, `test_agenda.py` | US-01, US-09, US-11, US-15, connexion et MFA |
+| `test_assistant.py` | US-02, US-03, US-10, US-12 : outils, politique 8.4, approbations, contenu non fiable, pannes, quotas |
 | `test_api_conventions.py` | Format d'erreur, corrélation, idempotence, pagination, contrat OpenAPI |
 
 Le test d'isolation lit les routes dans la configuration des URL : une route ajoutée sans y être déclarée
@@ -89,6 +97,7 @@ backend/
     missions/        missions, affectations, commentaires, sous-tâches, projets, vue du jour
     notifications/   centre de notifications, outbox, e-mails
     audit/           journal en ajout seul
+    assistant/       conversations, outils, politique de confirmation, approbations, adaptateur LLM
   common/            erreurs, idempotence, pagination, temps, corrélation
   tests/
 docs/
@@ -100,4 +109,5 @@ Règles de conception (3.3) : chaque app expose `services.py`, par lequel passe 
 services reçoivent l'acteur et vérifient eux-mêmes les droits ; les vues ne font que valider et sérialiser.
 
 Les choix d'interprétation pris là où le cahier laissait une marge sont dans
-[docs/adr/0001-socle-et-interpretations.md](docs/adr/0001-socle-et-interpretations.md). Ils sont à confirmer.
+[docs/adr/0001-socle-et-interpretations.md](docs/adr/0001-socle-et-interpretations.md) et
+[docs/adr/0002-assistant.md](docs/adr/0002-assistant.md). Ils sont à confirmer.

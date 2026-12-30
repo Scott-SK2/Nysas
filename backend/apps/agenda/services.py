@@ -247,10 +247,12 @@ def update_event(actor, event_id, data: dict, version: int, *, via="ui"):
 
 
 @transaction.atomic
-def cancel_event(actor, event_id, *, reason="", via="ui"):
+def cancel_event(actor, event_id, *, reason="", version=None, via="ui"):
     event = get_event(actor, event_id, for_update=True)
     if not _can_edit(actor, event):
         raise Forbidden()
+    if version is not None and event.version != version:
+        raise VersionConflict(fields={"current_version": event.version})
     if event.status == Event.Status.CANCELLED:
         return event
     event.status = Event.Status.CANCELLED

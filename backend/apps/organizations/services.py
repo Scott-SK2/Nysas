@@ -89,7 +89,7 @@ def update_organization(actor, organization_id, data: dict):
     membership = access.require_capability(actor, organization_id, capability, write=False)
     organization = Organization.objects.select_for_update().get(pk=membership.organization_id)
     changes = {}
-    for field in ("name", "type", "timezone", "contact", "status"):
+    for field in ("name", "type", "timezone", "contact", "status", "assistant_max_autonomy_level"):
         if field in data and getattr(organization, field) != data[field]:
             changes[field] = [getattr(organization, field), data[field]]
             setattr(organization, field, data[field])

@@ -14,10 +14,14 @@ from .models import Contact, Invitation, Membership, Organization, Role, Team, T
 class OrganizationSerializer(serializers.ModelSerializer):
     tenant_id = serializers.UUIDField(required=False)
     timezone = serializers.CharField(validators=[validate_timezone], required=False)
+    assistant_max_autonomy_level = serializers.IntegerField(min_value=1, max_value=2, required=False)
 
     class Meta:
         model = Organization
-        fields = ["id", "tenant_id", "name", "type", "timezone", "contact", "status", "created_at"]
+        fields = [
+            "id", "tenant_id", "name", "type", "timezone", "contact", "status", "assistant_max_autonomy_level",
+            "created_at",
+        ]  # fmt: skip
         read_only_fields = ["id", "created_at"]
 
 

@@ -42,9 +42,17 @@ class Organization(BaseModel):
     timezone = models.CharField(max_length=64, default="Europe/Brussels", validators=[validate_timezone])
     contact = models.CharField(max_length=300, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    # Plafond d'autonomie de l'assistant dans l'organisation ; le plus strict du réglage utilisateur et de
+    # celui-ci s'applique (8.4).
+    assistant_max_autonomy_level = models.PositiveSmallIntegerField(default=1)
 
     class Meta:
         db_table = "organization"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(assistant_max_autonomy_level__in=(1, 2)), name="organization_autonomy_1_or_2"
+            )
+        ]
 
 
 class Membership(BaseModel):

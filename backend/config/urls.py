@@ -14,6 +14,7 @@ api = [
     path("", include("apps.missions.urls")),
     path("", include("apps.notifications.urls")),
     path("", include("apps.audit.urls")),
+    path("", include("apps.assistant.urls")),
     path("schema", SpectacularAPIView.as_view(), name="schema"),
 ]
 

@@ -100,3 +100,24 @@ def test_same_request_sent_twice_at_once_runs_once(world):
     first, second = race(post, post)
     assert first.status_code == second.status_code == 201 and first.json()["id"] == second.json()["id"]
     assert Mission.objects.count() == 1
+
+
+def test_two_simultaneous_approvals_execute_once(world):
+    from apps.agenda.models import Event
+    from apps.assistant import services as assistant
+    from apps.assistant.llm import ScriptedProvider, call
+
+    proposal = assistant.handle_message(
+        world.owner, world.org.pk, None, "Conférence",
+        provider=ScriptedProvider(call(("create_event", {
+            "title": "Conférence", "start_at": future(20).isoformat(), "end_at": future(20, 2).isoformat(),
+        }))),
+    )  # fmt: skip
+    action_id, args_hash = proposal["actions"][0]["id"], proposal["group"]["args_hash"]
+    results = race(
+        lambda: assistant.decide(world.owner, action_id, "approve", args_hash),
+        lambda: assistant.decide(world.owner, action_id, "approve", args_hash),
+    )
+    assert [r["status"] for r in results] == ["executed", "executed"]
+    assert results[0]["actions"][0]["result"] == results[1]["actions"][0]["result"]
+    assert Event.objects.count() == 1

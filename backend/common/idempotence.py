@@ -20,37 +20,64 @@ def _request_hash(request) -> str:
     return hashlib.sha256(f"{request.method}\n{request.path}\n{body}".encode()).hexdigest()
 
 
-def idempotent(view_method):
-    @functools.wraps(view_method)
-    def wrapper(self, request, *args, **kwargs):
-        key = request.headers.get("Idempotency-Key", "").strip()
-        if not key or len(key) > 200:
-            raise ValidationFailed(fields={"Idempotency-Key": ["En-tête obligatoire (200 caractères au plus)."]})
-        request_hash = _request_hash(request)
-        now = timezone.now()
-        with transaction.atomic():
-            # Verrou consultatif : deux requêtes simultanées portant la même clé s'exécutent l'une après l'autre.
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"{request.user.pk}:{key}"])
-            existing = IdempotencyKey.objects.filter(user=request.user, key=key).first()
-            if existing and existing.expires_at > now:
-                if existing.request_hash != request_hash:
-                    raise IdempotencyMismatch()
-                return Response(existing.response["body"], status=existing.response["status"])
-            response = view_method(self, request, *args, **kwargs)
-            if 200 <= response.status_code < 300:
-                if existing:
-                    existing.delete()
-                IdempotencyKey.objects.create(
-                    user=request.user,
-                    key=key,
-                    request_hash=request_hash,
-                    response={
-                        "status": response.status_code,
-                        "body": json.loads(JSONRenderer().render(response.data)) if response.data is not None else None,
-                    },
-                    expires_at=now + timedelta(hours=settings.NYSAS["IDEMPOTENCY_RETENTION_HOURS"]),
-                )
-            return response
+def _replay(existing, request_hash):
+    if existing.request_hash != request_hash:
+        raise IdempotencyMismatch()
+    return Response(existing.response["body"], status=existing.response["status"])
 
-    return wrapper
+
+def _store(request, key, request_hash, response, existing):
+    if not 200 <= response.status_code < 300:
+        return
+    if existing:
+        existing.delete()
+    IdempotencyKey.objects.create(
+        user=request.user,
+        key=key,
+        request_hash=request_hash,
+        response={
+            "status": response.status_code,
+            "body": json.loads(JSONRenderer().render(response.data)) if response.data is not None else None,
+        },
+        expires_at=timezone.now() + timedelta(hours=settings.NYSAS["IDEMPOTENCY_RETENTION_HOURS"]),
+    )
+
+
+def idempotent(view_method=None, *, atomic=True):
+    """Deux requêtes simultanées portant la même clé s'exécutent l'une après l'autre (verrou consultatif).
+
+    `atomic=False` : la vue n'est pas enveloppée dans une transaction. À utiliser quand elle appelle un
+    service externe (assistant), puisqu'aucun appel réseau ne doit avoir lieu dans une transaction.
+    """
+
+    def decorator(method):
+        @functools.wraps(method)
+        def wrapper(self, request, *args, **kwargs):
+            key = request.headers.get("Idempotency-Key", "").strip()
+            if not key or len(key) > 200:
+                raise ValidationFailed(fields={"Idempotency-Key": ["En-tête obligatoire (200 caractères au plus)."]})
+            request_hash = _request_hash(request)
+            lock = [f"{request.user.pk}:{key}"]
+
+            def run():
+                existing = IdempotencyKey.objects.filter(user=request.user, key=key).first()
+                if existing and existing.expires_at > timezone.now():
+                    return _replay(existing, request_hash)
+                response = method(self, request, *args, **kwargs)
+                _store(request, key, request_hash, response, existing)
+                return response
+
+            if atomic:
+                with transaction.atomic(), connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", lock)
+                    return run()
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_lock(hashtext(%s))", lock)
+                try:
+                    return run()
+                finally:
+                    cursor.execute("SELECT pg_advisory_unlock(hashtext(%s))", lock)
+
+        return wrapper
+
+    return decorator(view_method) if view_method is not None else decorator

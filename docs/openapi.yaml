@@ -63,6 +63,106 @@ paths:
               schema:
                 $ref: '#/components/schemas/Assignment'
           description: ''
+  /api/v1/assistant/actions/{action_id}:
+    get:
+      operationId: assistant_action
+      parameters:
+      - in: path
+        name: action_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - assistant
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantReply'
+          description: ''
+  /api/v1/assistant/actions/{action_id}/decision:
+    post:
+      operationId: assistant_decision
+      parameters:
+      - in: path
+        name: action_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - assistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantReply'
+          description: ''
+  /api/v1/assistant/messages:
+    post:
+      operationId: assistant_message
+      tags:
+      - assistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantReply'
+          description: ''
+  /api/v1/assistant/profile:
+    get:
+      operationId: assistant_profile
+      tags:
+      - assistant
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    put:
+      operationId: assistant_profile_update
+      tags:
+      - assistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
   /api/v1/auth/logout:
     post:
       operationId: auth_logout
@@ -238,6 +338,57 @@ paths:
         required: true
       tags:
       - availability
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/conversations:
+    get:
+      operationId: conversations_list
+      tags:
+      - conversations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationPage'
+          description: ''
+  /api/v1/conversations/{conversation_id}:
+    get:
+      operationId: conversations_retrieve
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conversations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetail'
+          description: ''
+    delete:
+      operationId: conversations_delete
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conversations
       security:
       - jwtAuth: []
       responses:
@@ -1381,6 +1532,70 @@ paths:
           description: ''
 components:
   schemas:
+    Action:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ref:
+          type: string
+        tool:
+          type: string
+        arguments: {}
+        summary:
+          type: string
+        risk:
+          $ref: '#/components/schemas/RiskEnum'
+        state:
+          $ref: '#/components/schemas/ActionStateEnum'
+        result:
+          nullable: true
+        error:
+          nullable: true
+      required:
+      - arguments
+      - error
+      - id
+      - ref
+      - result
+      - risk
+      - state
+      - summary
+      - tool
+    ActionGroup:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        args_hash:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - args_hash
+      - expires_at
+      - id
+    ActionStateEnum:
+      enum:
+      - proposed
+      - approved
+      - executing
+      - succeeded
+      - failed
+      - rejected
+      - expired
+      type: string
+      description: |-
+        * `proposed` - proposed
+        * `approved` - approved
+        * `executing` - executing
+        * `succeeded` - succeeded
+        * `failed` - failed
+        * `rejected` - rejected
+        * `expired` - expired
     Assignment:
       type: object
       properties:
@@ -1479,6 +1694,79 @@ components:
         * `clarification` - Clarification
         * `expired` - Expired
         * `reconfirm` - Reconfirm
+    AssistantIdentity:
+      type: object
+      properties:
+        name:
+          type: string
+        is_ai:
+          type: boolean
+      required:
+      - is_ai
+      - name
+    AssistantReply:
+      type: object
+      description: Texte, question ou actions proposées. Une action n'est « faite
+        » que dans l'état succeeded.
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/AssistantReplyStatusEnum'
+        text:
+          type: string
+        missing:
+          type: array
+          items:
+            type: string
+        group:
+          allOf:
+          - $ref: '#/components/schemas/ActionGroup'
+          nullable: true
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Action'
+        warnings:
+          type: array
+          items:
+            type: string
+        conflicts:
+          type: array
+          items: {}
+        assistant:
+          $ref: '#/components/schemas/AssistantIdentity'
+      required:
+      - actions
+      - assistant
+      - conflicts
+      - conversation_id
+      - group
+      - missing
+      - status
+      - text
+      - warnings
+    AssistantReplyStatusEnum:
+      enum:
+      - answered
+      - needs_input
+      - awaiting_approval
+      - executing
+      - executed
+      - failed
+      - rejected
+      - expired
+      type: string
+      description: |-
+        * `answered` - answered
+        * `needs_input` - needs_input
+        * `awaiting_approval` - awaiting_approval
+        * `executing` - executing
+        * `executed` - executed
+        * `failed` - failed
+        * `rejected` - rejected
+        * `expired` - expired
     AuditLog:
       type: object
       properties:
@@ -1780,6 +2068,104 @@ components:
           maxLength: 40
       required:
       - name
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - organization_id
+      - updated_at
+    ConversationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        messages:
+          type: array
+          items: {}
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - messages
+      - organization_id
+      - updated_at
+    ConversationPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+      required:
+      - next
+      - previous
+      - results
+    DecisionEnum:
+      enum:
+      - approve
+      - reject
+      type: string
+      description: |-
+        * `approve` - approve
+        * `reject` - reject
+    DecisionInputRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionEnum'
+        args_hash:
+          type: string
+          minLength: 1
+          maxLength: 80
+      required:
+      - args_hash
+      - decision
     Event:
       type: object
       properties:
@@ -2151,6 +2537,23 @@ components:
       description: |-
         * `active` - Active
         * `revoked` - Revoked
+    MessageInputRequest:
+      type: object
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          nullable: true
+        organization_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - organization_id
+      - text
     MfaBackupCodes:
       type: object
       properties:
@@ -2512,6 +2915,10 @@ components:
           maxLength: 300
         status:
           $ref: '#/components/schemas/OrganizationStatusEnum'
+        assistant_max_autonomy_level:
+          type: integer
+          maximum: 2
+          minimum: 1
         created_at:
           type: string
           format: date-time
@@ -2557,6 +2964,10 @@ components:
           maxLength: 300
         status:
           $ref: '#/components/schemas/OrganizationStatusEnum'
+        assistant_max_autonomy_level:
+          type: integer
+          maximum: 2
+          minimum: 1
       required:
       - name
     OrganizationStatusEnum:
@@ -2748,6 +3159,10 @@ components:
           maxLength: 300
         status:
           $ref: '#/components/schemas/OrganizationStatusEnum'
+        assistant_max_autonomy_level:
+          type: integer
+          maximum: 2
+          minimum: 1
     PatchedProjectRequest:
       type: object
       properties:
@@ -2940,6 +3355,42 @@ components:
         * `normal` - Normal
         * `high` - High
         * `urgent` - Urgent
+    Profile:
+      type: object
+      properties:
+        display_name:
+          type: string
+          maxLength: 60
+        language:
+          type: string
+          maxLength: 10
+        autonomy_level:
+          type: integer
+          maximum: 2
+          minimum: 1
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+    ProfileRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        language:
+          type: string
+          minLength: 1
+          maxLength: 10
+        autonomy_level:
+          type: integer
+          maximum: 2
+          minimum: 1
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleRequest'
     Project:
       type: object
       properties:
@@ -3131,6 +3582,18 @@ components:
           maxLength: 2000
       required:
       - response
+    RiskEnum:
+      enum:
+      - lecture
+      - reversible
+      - collaboratif
+      - impact
+      type: string
+      description: |-
+        * `lecture` - lecture
+        * `reversible` - reversible
+        * `collaboratif` - collaboratif
+        * `impact` - impact
     RoleEnum:
       enum:
       - owner
@@ -3145,6 +3608,35 @@ components:
         * `team_lead` - Team Lead
         * `member` - Member
         * `external` - External
+    Rule:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+        tool:
+          type: string
+          maxLength: 40
+        auto_execute:
+          type: boolean
+      required:
+      - organization_id
+      - tool
+    RuleRequest:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+        tool:
+          type: string
+          minLength: 1
+          maxLength: 40
+        auto_execute:
+          type: boolean
+      required:
+      - organization_id
+      - tool
     Slot:
       type: object
       properties:

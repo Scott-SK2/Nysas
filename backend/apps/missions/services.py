@@ -548,6 +548,26 @@ def respond(actor, assignment_id, response: str, message: str = "", *, via="ui")
     return assignment
 
 
+@transaction.atomic
+def send_nudge(actor, assignment_id, *, via="ui"):
+    """Relance manuelle par le demandeur ou un administrateur. Elle ne remplace pas la relance automatique."""
+    mission, assignment = _get_assignment(actor, assignment_id)
+    if not _roles(actor, mission) & {"requester", "admin"}:
+        raise Forbidden()
+    if assignment.response not in OPEN_RESPONSES or mission.state in (State.DRAFT, *CLOSED_STATES):
+        raise ValidationFailed("Cette affectation n'attend pas de réponse.")
+    now = timezone.now()
+    notifications.notify_many(
+        _recipients(assignment),
+        "assignment.nudge",
+        obj=mission,
+        dedup_key=f"assignment:{assignment.pk}:manual_nudge:{int(now.timestamp() // 3600)}",
+        payload={"assignment_id": str(assignment.pk)},
+    )
+    _log(actor, "mission.nudge", mission, via, assignment_id=str(assignment.pk))
+    return assignment
+
+
 def _may_answer_for_team(responder, assignment) -> bool:
     """Refuser ou demander des précisions engage toute l'équipe : réservé à son responsable, s'il y en a un."""
     links = TeamMember.objects.filter(team_id=assignment.team_id, membership__status=Membership.Status.ACTIVE)

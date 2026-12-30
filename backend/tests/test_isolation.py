@@ -13,6 +13,8 @@ from django.urls import URLPattern, URLResolver, get_resolver
 
 from apps.agenda import services as agenda
 from apps.agenda.models import Availability
+from apps.assistant import services as assistant
+from apps.assistant.llm import ScriptedProvider, call
 from apps.missions import services as missions
 from apps.notifications.models import Notification
 from apps.organizations import services as orgs
@@ -70,6 +72,13 @@ class Scene:
         self.availability = Availability.objects.create(
             membership=w.member_m, start_at=future(1), end_at=future(1, 2), kind="busy"
         )
+        proposal = assistant.handle_message(
+            w.owner, w.org.pk, None, "Réunion confidentielle",
+            provider=ScriptedProvider(call(("create_event", {
+                "title": "Réunion confidentielle", "start_at": future(50).isoformat(),
+                "end_at": future(50, 1).isoformat(),
+            }))),
+        )  # fmt: skip
         orgs.revoke_membership(w.owner, revoked_m.pk)
         self.users = {
             "other_org": w.other_org_member_m.user,
@@ -90,6 +99,8 @@ class Scene:
             "reminder_id": self.reminder.pk,
             "notification_id": self.notification.pk,
             "availability_id": self.availability.pk,
+            "action_id": proposal["actions"][0]["id"],
+            "conversation_id": proposal["conversation_id"],
         }
         org, start = str(w.org.pk), future(40)
         self.bodies = {
@@ -125,6 +136,13 @@ class Scene:
             ("missions/<uuid:mission_id>/tasks", "post"): {"title": "Intrusion"},
             ("assignments/<uuid:assignment_id>/responses", "post"): {"response": "accepted"},
             ("tasks/<uuid:task_id>", "patch"): {"done": True},
+            ("assistant/messages", "post"): {"organization_id": org, "text": "Liste les missions"},
+            ("assistant/actions/<uuid:action_id>/decision", "post"): {
+                "decision": "approve", "args_hash": proposal["group"]["args_hash"],
+            },
+            ("assistant/profile", "put"): {
+                "rules": [{"organization_id": org, "tool": "schedule_reminder", "auto_execute": True}]
+            },
         }  # fmt: skip
         self.queries = {
             "availability": f"?membership_ids={w.member_m.pk}&from={start:%Y-%m-%d}T00:00:00Z"
@@ -201,6 +219,7 @@ def test_scene_is_untouched_by_intruders(scene):
     assert (scene.mission.version, scene.event.version) == before
     assert scene.mission.state == "confirmed" and scene.event.status == "scheduled"
     assert scene.world.org.teams.count() == 2 and scene.world.org.missions.count() == 1
+    assert scene.world.org.events.count() == 1  # la proposition de l'assistant n'a pas été exécutée par un intrus
     scene.world.member_m.refresh_from_db()
     assert (scene.world.member_m.role, scene.world.member_m.status) == ("member", "active")
 
