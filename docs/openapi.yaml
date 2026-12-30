@@ -1,0 +1,3439 @@
+openapi: 3.0.3
+info:
+  title: NYSAS API
+  version: 1.0.0
+  description: Nyota Smart Assistance System, MVP (phase P1).
+paths:
+  /api/v1/assignments:
+    get:
+      operationId: assignments_pending
+      description: Demandes en attente d'une réponse de l'utilisateur connecté.
+      tags:
+      - assignments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingAssignmentPage'
+          description: ''
+  /api/v1/assignments/{assignment_id}:
+    delete:
+      operationId: assignments_remove
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - assignments
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/assignments/{assignment_id}/responses:
+    post:
+      operationId: assignments_respond
+      parameters:
+      - in: path
+        name: assignment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResponseInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+  /api/v1/auth/logout:
+    post:
+      operationId: auth_logout
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequestRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/mfa/enroll:
+    post:
+      operationId: auth_mfa_enroll
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaEnrollment'
+          description: ''
+  /api/v1/auth/mfa/verify:
+    post:
+      operationId: auth_mfa_verify
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaBackupCodes'
+          description: ''
+  /api/v1/auth/password/confirm:
+    post:
+      operationId: auth_password_confirm
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordConfirmRequestRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/password/reset:
+    post:
+      operationId: auth_password_reset
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+        required: true
+      responses:
+        '202':
+          description: No response body
+  /api/v1/auth/refresh:
+    post:
+      operationId: auth_refresh
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequestRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+          description: ''
+  /api/v1/auth/token:
+    post:
+      operationId: auth_token
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequestRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+          description: ''
+  /api/v1/availability:
+    get:
+      operationId: availability_list
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date-time
+        required: true
+      - in: query
+        name: membership_ids
+        schema:
+          type: string
+        description: Identifiants séparés par des virgules.
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date-time
+        required: true
+      tags:
+      - availability
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusySlots'
+          description: ''
+    post:
+      operationId: availability_declare
+      tags:
+      - availability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvailabilityWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityWrite'
+          description: ''
+  /api/v1/availability/{availability_id}:
+    delete:
+      operationId: availability_delete
+      parameters:
+      - in: path
+        name: availability_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - availability
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/events:
+    get:
+      operationId: events_list
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: organization
+        schema:
+          type: string
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date-time
+      tags:
+      - events
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+          description: ''
+    post:
+      operationId: events_create
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResult'
+          description: ''
+  /api/v1/events/{event_id}:
+    get:
+      operationId: events_retrieve
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - events
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+    patch:
+      operationId: events_update
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEventUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResult'
+          description: ''
+  /api/v1/events/{event_id}/cancel:
+    post:
+      operationId: events_cancel
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCancelRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+          description: ''
+  /api/v1/events/{event_id}/responses:
+    post:
+      operationId: events_respond
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventResponseRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Participant'
+          description: ''
+  /api/v1/invitations/{invitation_id}:
+    delete:
+      operationId: invitations_revoke
+      parameters:
+      - in: path
+        name: invitation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - invitations
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/invitations/{token}/accept:
+    post:
+      operationId: invitations_accept
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - invitations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAcceptRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/me:
+    get:
+      operationId: me_retrieve
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+    patch:
+      operationId: me_update
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMeRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/memberships/{membership_id}:
+    patch:
+      operationId: memberships_update
+      parameters:
+      - in: path
+        name: membership_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMembershipRoleChangeRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+    delete:
+      operationId: memberships_revoke
+      parameters:
+      - in: path
+        name: membership_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - memberships
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/memberships/{membership_id}/capabilities:
+    put:
+      operationId: memberships_capabilities
+      parameters:
+      - in: path
+        name: membership_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - memberships
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapabilitiesUpdateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/missions:
+    get:
+      operationId: missions_list
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: string
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: organization
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+      - in: query
+        name: priority
+        schema:
+          type: string
+      - in: query
+        name: project
+        schema:
+          type: string
+      - in: query
+        name: state
+        schema:
+          type: string
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date-time
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionPage'
+          description: ''
+    post:
+      operationId: missions_create
+      tags:
+      - missions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MissionCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionDetail'
+          description: ''
+  /api/v1/missions/{mission_id}:
+    get:
+      operationId: missions_retrieve
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionDetail'
+          description: ''
+    patch:
+      operationId: missions_update
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMissionUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionDetail'
+          description: ''
+  /api/v1/missions/{mission_id}/assignments:
+    post:
+      operationId: assignments_create
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentCreateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+  /api/v1/missions/{mission_id}/comments:
+    get:
+      operationId: comments_list
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentPage'
+          description: ''
+    post:
+      operationId: comments_create
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+          description: ''
+  /api/v1/missions/{mission_id}/history:
+    get:
+      operationId: missions_history
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+          description: ''
+  /api/v1/missions/{mission_id}/tasks:
+    get:
+      operationId: tasks_list
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+          description: ''
+    post:
+      operationId: tasks_create
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/missions/{mission_id}/transitions:
+    post:
+      operationId: missions_transition
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissionDetail'
+          description: ''
+  /api/v1/notifications:
+    get:
+      operationId: notifications_list
+      parameters:
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+          description: ''
+  /api/v1/notifications/{notification_id}/read:
+    post:
+      operationId: notifications_read
+      parameters:
+      - in: path
+        name: notification_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/v1/organizations:
+    get:
+      operationId: organizations_list
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationPage'
+          description: ''
+    post:
+      operationId: organizations_create
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+          description: ''
+  /api/v1/organizations/{organization_id}:
+    patch:
+      operationId: organizations_update
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizationRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+          description: ''
+  /api/v1/organizations/{organization_id}/audit:
+    get:
+      operationId: audit_list
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+          description: ''
+  /api/v1/organizations/{organization_id}/contacts:
+    get:
+      operationId: contacts_list
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactPage'
+          description: ''
+    post:
+      operationId: contacts_create
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+          description: ''
+  /api/v1/organizations/{organization_id}/invitations:
+    get:
+      operationId: invitations_list
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationPage'
+          description: ''
+    post:
+      operationId: invitations_create
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+          description: ''
+  /api/v1/organizations/{organization_id}/members:
+    get:
+      operationId: members_list
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipPage'
+          description: ''
+  /api/v1/organizations/{organization_id}/projects:
+    get:
+      operationId: projects_list
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPage'
+          description: ''
+    post:
+      operationId: projects_create
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+  /api/v1/organizations/{organization_id}/teams:
+    get:
+      operationId: teams_list
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamPage'
+          description: ''
+    post:
+      operationId: teams_create
+      parameters:
+      - in: path
+        name: organization_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - organizations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+          description: ''
+  /api/v1/projects/{project_id}:
+    patch:
+      operationId: projects_update
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProjectRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+  /api/v1/reminders:
+    get:
+      operationId: reminders_list
+      tags:
+      - reminders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderPage'
+          description: ''
+    post:
+      operationId: reminders_create
+      tags:
+      - reminders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          description: ''
+  /api/v1/reminders/{reminder_id}:
+    patch:
+      operationId: reminders_update
+      parameters:
+      - in: path
+        name: reminder_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reminders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReminderWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          description: ''
+    delete:
+      operationId: reminders_cancel
+      parameters:
+      - in: path
+        name: reminder_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reminders
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/tasks/{task_id}:
+    patch:
+      operationId: tasks_update
+      parameters:
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/teams/{team_id}:
+    patch:
+      operationId: teams_update
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - teams
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTeamRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+          description: ''
+    delete:
+      operationId: teams_delete
+      parameters:
+      - in: path
+        name: team_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - teams
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/teams/{team_id}/members/{membership_id}:
+    put:
+      operationId: teams_member_set
+      parameters:
+      - in: path
+        name: membership_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: team_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - teams
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamMemberUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
+          description: ''
+    delete:
+      operationId: teams_member_remove
+      parameters:
+      - in: path
+        name: membership_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: team_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - teams
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/today:
+    get:
+      operationId: today
+      tags:
+      - today
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Today'
+          description: ''
+components:
+  schemas:
+    Assignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        mission_id:
+          type: string
+          format: uuid
+          readOnly: true
+        membership_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        team_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        target_name:
+          type: string
+          readOnly: true
+        is_lead_target:
+          type: boolean
+        response:
+          $ref: '#/components/schemas/AssignmentResponseEnum'
+        response_reason:
+          type: string
+          maxLength: 500
+        responded_by_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        responded_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        responded_at:
+          type: string
+          format: date-time
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - membership_id
+      - mission_id
+      - responded_by_id
+      - responded_by_name
+      - target_name
+      - team_id
+    AssignmentAnswerEnum:
+      enum:
+      - accepted
+      - declined
+      - clarification
+      type: string
+      description: |-
+        * `accepted` - Accepted
+        * `declined` - Declined
+        * `clarification` - Clarification
+    AssignmentCreateRequest:
+      type: object
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        team_id:
+          type: string
+          format: uuid
+        is_lead_target:
+          type: boolean
+          default: false
+    AssignmentResponseEnum:
+      enum:
+      - pending
+      - accepted
+      - declined
+      - clarification
+      - expired
+      - reconfirm
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `declined` - Declined
+        * `clarification` - Clarification
+        * `expired` - Expired
+        * `reconfirm` - Reconfirm
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        actor_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        actor_name:
+          type: string
+          nullable: true
+          readOnly: true
+        via:
+          $ref: '#/components/schemas/ViaEnum'
+        action:
+          type: string
+          maxLength: 64
+        object_type:
+          type: string
+          maxLength: 64
+        object_id:
+          type: string
+          format: uuid
+          nullable: true
+        changes: {}
+        correlation_id:
+          type: string
+          maxLength: 36
+      required:
+      - action
+      - actor_id
+      - actor_name
+      - correlation_id
+      - created_at
+      - id
+      - object_type
+    AuditLogPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+      required:
+      - next
+      - previous
+      - results
+    AvailabilityWrite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        membership_id:
+          type: string
+          format: uuid
+          readOnly: true
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/AvailabilityWriteKindEnum'
+      required:
+      - end_at
+      - id
+      - kind
+      - membership_id
+      - start_at
+    AvailabilityWriteKindEnum:
+      enum:
+      - free
+      - busy
+      type: string
+      description: |-
+        * `free` - Free
+        * `busy` - Busy
+    AvailabilityWriteRequest:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+          writeOnly: true
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/AvailabilityWriteKindEnum'
+      required:
+      - end_at
+      - kind
+      - organization_id
+      - start_at
+    BusySlot:
+      type: object
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+      required:
+      - end_at
+      - membership_id
+      - start_at
+    BusySlots:
+      type: object
+      properties:
+        busy:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusySlot'
+      required:
+      - busy
+    CapabilitiesUpdateRequest:
+      type: object
+      properties:
+        capabilities:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - capabilities
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        mission_id:
+          type: string
+          format: uuid
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        body:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CommentKindEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - body
+      - created_at
+      - id
+      - mission_id
+    CommentKindEnum:
+      enum:
+      - comment
+      - answer
+      type: string
+      description: |-
+        * `comment` - Comment
+        * `answer` - Answer
+    CommentPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+      required:
+      - next
+      - previous
+      - results
+    CommentRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+        kind:
+          $ref: '#/components/schemas/CommentKindEnum'
+      required:
+      - body
+    Conflict:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        busy:
+          type: boolean
+        event_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+      required:
+      - busy
+      - end_at
+      - start_at
+      - user_id
+    Contact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 40
+      required:
+      - id
+      - name
+      - organization_id
+    ContactPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contact'
+      required:
+      - next
+      - previous
+      - results
+    ContactRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 40
+      required:
+      - name
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        owner_id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+          maxLength: 64
+        location:
+          type: string
+          maxLength: 300
+        visibility:
+          $ref: '#/components/schemas/VisibilityEnum'
+        status:
+          $ref: '#/components/schemas/EventStatusEnum'
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Participant'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - end_at
+      - id
+      - organization_id
+      - owner_id
+      - participants
+      - start_at
+      - timezone
+      - title
+      - updated_at
+    EventBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+        location:
+          type: string
+        status:
+          type: string
+      required:
+      - end_at
+      - id
+      - location
+      - start_at
+      - status
+      - timezone
+      - title
+    EventCancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+    EventPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+      required:
+      - next
+      - previous
+      - results
+    EventResponseRequest:
+      type: object
+      properties:
+        response:
+          $ref: '#/components/schemas/ParticipantAnswerEnum'
+      required:
+      - response
+    EventResult:
+      type: object
+      description: Événement, avertissements de conflit et créneau suggéré « sans
+        conflit dans NYSAS ».
+      properties:
+        event:
+          $ref: '#/components/schemas/Event'
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conflict'
+        suggested_slot:
+          allOf:
+          - $ref: '#/components/schemas/Slot'
+          nullable: true
+      required:
+      - conflicts
+      - event
+      - suggested_slot
+    EventStatusEnum:
+      enum:
+      - scheduled
+      - cancelled
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `cancelled` - Cancelled
+    EventWriteRequest:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+          minLength: 1
+        location:
+          type: string
+          maxLength: 300
+        visibility:
+          $ref: '#/components/schemas/VisibilityEnum'
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParticipantInputRequest'
+      required:
+      - end_at
+      - start_at
+      - title
+    Invitation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        team_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/InvitationStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - expires_at
+      - id
+      - organization_id
+      - role
+      - team_id
+    InvitationAcceptRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - password
+    InvitationCreateRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        team_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - email
+      - role
+    InvitationPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invitation'
+      required:
+      - next
+      - previous
+      - results
+    InvitationStatusEnum:
+      enum:
+      - pending
+      - accepted
+      - expired
+      - revoked
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `expired` - Expired
+        * `revoked` - Revoked
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 200
+        locale:
+          type: string
+          maxLength: 10
+        timezone:
+          type: string
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+        mfa_required:
+          type: boolean
+          readOnly: true
+      required:
+      - email
+      - full_name
+      - id
+      - mfa_enabled
+      - mfa_required
+      - timezone
+    Membership:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserBrief'
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        status:
+          $ref: '#/components/schemas/MembershipStatusEnum'
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        capabilities:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - capabilities
+      - id
+      - organization_id
+      - role
+      - user
+    MembershipPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+      required:
+      - next
+      - previous
+      - results
+    MembershipStatusEnum:
+      enum:
+      - active
+      - revoked
+      type: string
+      description: |-
+        * `active` - Active
+        * `revoked` - Revoked
+    MfaBackupCodes:
+      type: object
+      properties:
+        backup_codes:
+          type: array
+          items:
+            type: string
+      required:
+      - backup_codes
+    MfaEnrollment:
+      type: object
+      properties:
+        otpauth_url:
+          type: string
+      required:
+      - otpauth_url
+    MfaVerifyRequestRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+      required:
+      - code
+    Mission:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        project_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        event:
+          allOf:
+          - $ref: '#/components/schemas/EventBrief'
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        brief:
+          type: string
+        location:
+          type: string
+          maxLength: 300
+        requester:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        validator:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        lead:
+          allOf:
+          - $ref: '#/components/schemas/MissionLead'
+          nullable: true
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        response_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        deliverables:
+          type: string
+        state:
+          $ref: '#/components/schemas/MissionStateEnum'
+        overdue:
+          type: boolean
+          readOnly: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - event
+      - id
+      - lead
+      - organization_id
+      - overdue
+      - project_id
+      - requester
+      - title
+      - updated_at
+      - validator
+    MissionCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        brief:
+          type: string
+        location:
+          type: string
+          maxLength: 300
+        deliverables:
+          type: string
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        response_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        validator_id:
+          type: string
+          format: uuid
+          nullable: true
+        project_id:
+          type: string
+          format: uuid
+          nullable: true
+        event_id:
+          type: string
+          format: uuid
+          nullable: true
+        organization_id:
+          type: string
+          format: uuid
+        target:
+          $ref: '#/components/schemas/TargetInputRequest'
+        send:
+          type: boolean
+          default: false
+      required:
+      - organization_id
+      - title
+    MissionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        project_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        event:
+          allOf:
+          - $ref: '#/components/schemas/EventBrief'
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        brief:
+          type: string
+        location:
+          type: string
+          maxLength: 300
+        requester:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        validator:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        lead:
+          allOf:
+          - $ref: '#/components/schemas/MissionLead'
+          nullable: true
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        response_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        deliverables:
+          type: string
+        state:
+          $ref: '#/components/schemas/MissionStateEnum'
+        overdue:
+          type: boolean
+          readOnly: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        assignments:
+          type: array
+          items: {}
+          readOnly: true
+      required:
+      - assignments
+      - created_at
+      - event
+      - id
+      - lead
+      - organization_id
+      - overdue
+      - project_id
+      - requester
+      - title
+      - updated_at
+      - validator
+    MissionLead:
+      type: object
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+      required:
+      - full_name
+      - membership_id
+    MissionPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mission'
+      required:
+      - next
+      - previous
+      - results
+    MissionStateEnum:
+      enum:
+      - draft
+      - awaiting_response
+      - confirmed
+      - in_progress
+      - blocked
+      - in_review
+      - done
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `awaiting_response` - Awaiting Response
+        * `confirmed` - Confirmed
+        * `in_progress` - In Progress
+        * `blocked` - Blocked
+        * `in_review` - In Review
+        * `done` - Done
+        * `cancelled` - Cancelled
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          type: string
+          maxLength: 64
+        organization_id:
+          type: string
+          format: uuid
+          nullable: true
+        object_type:
+          type: string
+          maxLength: 64
+        object_id:
+          type: string
+          format: uuid
+          nullable: true
+        payload: {}
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - kind
+    NotificationPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+      required:
+      - next
+      - previous
+      - results
+    Organization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        tenant_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        timezone:
+          type: string
+        contact:
+          type: string
+          maxLength: 300
+        status:
+          $ref: '#/components/schemas/OrganizationStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+    OrganizationPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Organization'
+      required:
+      - next
+      - previous
+      - results
+    OrganizationRequest:
+      type: object
+      properties:
+        tenant_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        timezone:
+          type: string
+          minLength: 1
+        contact:
+          type: string
+          maxLength: 300
+        status:
+          $ref: '#/components/schemas/OrganizationStatusEnum'
+      required:
+      - name
+    OrganizationStatusEnum:
+      enum:
+      - active
+      - archived
+      type: string
+      description: |-
+        * `active` - Active
+        * `archived` - Archived
+    Participant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        membership_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        contact_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        response:
+          $ref: '#/components/schemas/ParticipantResponseEnum'
+        responded_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - contact_id
+      - id
+      - membership_id
+      - name
+    ParticipantAnswerEnum:
+      enum:
+      - accepted
+      - declined
+      type: string
+      description: |-
+        * `accepted` - Accepted
+        * `declined` - Declined
+    ParticipantInputRequest:
+      type: object
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        contact_id:
+          type: string
+          format: uuid
+    ParticipantResponseEnum:
+      enum:
+      - pending
+      - accepted
+      - declined
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `declined` - Declined
+    PasswordConfirmRequestRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - password
+      - token
+    PasswordResetRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    PatchedEventUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+        timezone:
+          type: string
+          minLength: 1
+        location:
+          type: string
+          maxLength: 300
+        visibility:
+          $ref: '#/components/schemas/VisibilityEnum'
+        version:
+          type: integer
+    PatchedMeRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        locale:
+          type: string
+          minLength: 1
+          maxLength: 10
+        timezone:
+          type: string
+          minLength: 1
+    PatchedMembershipRoleChangeRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+    PatchedMissionUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        brief:
+          type: string
+        location:
+          type: string
+          maxLength: 300
+        deliverables:
+          type: string
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        response_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        validator_id:
+          type: string
+          format: uuid
+          nullable: true
+        project_id:
+          type: string
+          format: uuid
+          nullable: true
+        event_id:
+          type: string
+          format: uuid
+          nullable: true
+        version:
+          type: integer
+    PatchedOrganizationRequest:
+      type: object
+      properties:
+        tenant_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        timezone:
+          type: string
+          minLength: 1
+        contact:
+          type: string
+          maxLength: 300
+        status:
+          $ref: '#/components/schemas/OrganizationStatusEnum'
+    PatchedProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        lead_membership_id:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          minLength: 1
+          maxLength: 16
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        end_date:
+          type: string
+          format: date
+          nullable: true
+    PatchedReminderWriteRequest:
+      type: object
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          nullable: true
+        mission_id:
+          type: string
+          format: uuid
+          nullable: true
+        text:
+          type: string
+          maxLength: 300
+        remind_at:
+          type: string
+          format: date-time
+          nullable: true
+        offset_minutes:
+          type: integer
+          minimum: 0
+          nullable: true
+        day_before_time:
+          type: string
+          format: time
+          nullable: true
+    PatchedTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        done:
+          type: boolean
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+    PatchedTeamRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        is_partner:
+          type: boolean
+    PendingAssignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        mission_id:
+          type: string
+          format: uuid
+          readOnly: true
+        membership_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        team_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        target_name:
+          type: string
+          readOnly: true
+        is_lead_target:
+          type: boolean
+        response:
+          $ref: '#/components/schemas/AssignmentResponseEnum'
+        response_reason:
+          type: string
+          maxLength: 500
+        responded_by_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        responded_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        responded_at:
+          type: string
+          format: date-time
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        mission:
+          allOf:
+          - $ref: '#/components/schemas/Mission'
+          readOnly: true
+      required:
+      - id
+      - membership_id
+      - mission
+      - mission_id
+      - responded_by_id
+      - responded_by_name
+      - target_name
+      - team_id
+    PendingAssignmentPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingAssignment'
+      required:
+      - next
+      - previous
+      - results
+    Person:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+      required:
+      - full_name
+      - id
+    PersonRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+          minLength: 1
+      required:
+      - full_name
+      - id
+    PriorityEnum:
+      enum:
+      - low
+      - normal
+      - high
+      - urgent
+      type: string
+      description: |-
+        * `low` - Low
+        * `normal` - Normal
+        * `high` - High
+        * `urgent` - Urgent
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        lead_membership_id:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          maxLength: 16
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        end_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - id
+      - name
+      - organization_id
+    ProjectPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+      required:
+      - next
+      - previous
+      - results
+    ProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        lead_membership_id:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          minLength: 1
+          maxLength: 16
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        end_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - name
+    RefreshRequestRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    Reminder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        mission_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        text:
+          type: string
+          maxLength: 300
+        remind_at:
+          type: string
+          format: date-time
+        offset_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        day_before_time:
+          type: string
+          format: time
+          nullable: true
+        channels:
+          type: array
+          items:
+            type: string
+            maxLength: 16
+        status:
+          $ref: '#/components/schemas/ReminderStatusEnum'
+      required:
+      - event_id
+      - id
+      - mission_id
+      - remind_at
+    ReminderPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reminder'
+      required:
+      - next
+      - previous
+      - results
+    ReminderStatusEnum:
+      enum:
+      - scheduled
+      - sent
+      - cancelled
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `sent` - Sent
+        * `cancelled` - Cancelled
+    ReminderWriteRequest:
+      type: object
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          nullable: true
+        mission_id:
+          type: string
+          format: uuid
+          nullable: true
+        text:
+          type: string
+          maxLength: 300
+        remind_at:
+          type: string
+          format: date-time
+          nullable: true
+        offset_minutes:
+          type: integer
+          minimum: 0
+          nullable: true
+        day_before_time:
+          type: string
+          format: time
+          nullable: true
+    ResponseInputRequest:
+      type: object
+      properties:
+        response:
+          $ref: '#/components/schemas/AssignmentAnswerEnum'
+        message:
+          type: string
+          nullable: true
+          maxLength: 2000
+      required:
+      - response
+    RoleEnum:
+      enum:
+      - owner
+      - org_admin
+      - team_lead
+      - member
+      - external
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `org_admin` - Org Admin
+        * `team_lead` - Team Lead
+        * `member` - Member
+        * `external` - External
+    Slot:
+      type: object
+      properties:
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+      required:
+      - end_at
+      - start_at
+    TargetInputRequest:
+      type: object
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        team_id:
+          type: string
+          format: uuid
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        mission_id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        done:
+          type: boolean
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - mission_id
+      - title
+    TaskList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+      required:
+      - results
+    TaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        done:
+          type: boolean
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - title
+    Team:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        is_partner:
+          type: boolean
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+          readOnly: true
+      required:
+      - id
+      - members
+      - name
+      - organization_id
+    TeamMember:
+      type: object
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        is_lead:
+          type: boolean
+        skills:
+          type: array
+          items:
+            type: string
+            maxLength: 64
+      required:
+      - full_name
+      - membership_id
+    TeamMemberRequest:
+      type: object
+      properties:
+        is_lead:
+          type: boolean
+        skills:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+    TeamMemberUpdateRequest:
+      type: object
+      properties:
+        is_lead:
+          type: boolean
+        skills:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+    TeamPage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+      required:
+      - next
+      - previous
+      - results
+    TeamRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        is_partner:
+          type: boolean
+      required:
+      - name
+    Today:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        missions_at_risk:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mission'
+        pending_responses:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingAssignment'
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mission'
+      required:
+      - date
+      - decisions
+      - events
+      - missions_at_risk
+      - pending_responses
+    TokenPair:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        otp:
+          type: string
+      required:
+      - email
+      - password
+    TransitionInputRequest:
+      type: object
+      properties:
+        to:
+          $ref: '#/components/schemas/MissionStateEnum'
+        reason:
+          type: string
+          nullable: true
+          maxLength: 500
+        version:
+          type: integer
+      required:
+      - to
+      - version
+    TypeEnum:
+      enum:
+      - asbl
+      - company
+      - project
+      - other
+      type: string
+      description: |-
+        * `asbl` - Asbl
+        * `company` - Company
+        * `project` - Project
+        * `other` - Other
+    UserBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - full_name
+      - id
+    ViaEnum:
+      enum:
+      - ui
+      - assistant
+      - system
+      type: string
+      description: |-
+        * `ui` - Ui
+        * `assistant` - Assistant
+        * `system` - System
+    VisibilityEnum:
+      enum:
+      - private
+      - organization
+      - participants
+      type: string
+      description: |-
+        * `private` - Private
+        * `organization` - Organization
+        * `participants` - Participants
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
