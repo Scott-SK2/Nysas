@@ -39,6 +39,58 @@ def create_tenant(owner: User, tenant_name: str, organization_name: str, organiz
     return tenant, organization
 
 
+def _owned_tenant(actor, tenant_id):
+    tenant = Tenant.objects.select_for_update().filter(pk=tenant_id, owner=actor).first()
+    if tenant is None:
+        raise NotFound()
+    if tenant.status != "active":
+        raise Forbidden("Cet espace client est fermé.")
+    return tenant
+
+
+@transaction.atomic
+def transfer_tenant(actor, tenant_id, membership_id):
+    """Transfert de propriété (4.3) : le nouveau propriétaire est un administrateur actif de l'espace client.
+    L'ancien propriétaire devient administrateur."""
+    tenant = _owned_tenant(actor, tenant_id)
+    target = (
+        access.active_memberships_all()
+        .filter(pk=membership_id, organization__tenant=tenant, role=Role.ORG_ADMIN)
+        .select_related("user")
+        .first()
+    )
+    if target is None:
+        raise ValidationFailed(fields={"membership_id": ["Choisissez un administrateur actif de cet espace client."]})
+    new_owner = target.user
+    tenant.owner = new_owner
+    tenant.save(update_fields=["owner", "updated_at"])
+    for organization in Organization.objects.filter(tenant=tenant):
+        Membership.objects.filter(organization=organization, user=actor, role=Role.OWNER).update(
+            role=Role.ORG_ADMIN, updated_at=timezone.now()
+        )
+        Membership.objects.update_or_create(
+            organization=organization, user=new_owner,
+            defaults={"role": Role.OWNER, "status": Membership.Status.ACTIVE, "expires_at": None},
+        )  # fmt: skip
+        audit.record(actor, "tenant.transfer", organization, changes={"new_owner_id": str(new_owner.pk)})
+    notifications.notify(new_owner, "tenant.transferred", dedup_key=f"tenant:{tenant.pk}:owner:{new_owner.pk}")
+    return tenant
+
+
+@transaction.atomic
+def close_tenant(actor, tenant_id):
+    """Fermeture : toutes les organisations passent en lecture seule. Rien n'est effacé."""
+    tenant = _owned_tenant(actor, tenant_id)
+    tenant.status = "closed"
+    tenant.save(update_fields=["status", "updated_at"])
+    for organization in Organization.objects.filter(tenant=tenant):
+        if organization.status != Organization.Status.ARCHIVED:
+            organization.status = Organization.Status.ARCHIVED
+            organization.save(update_fields=["status", "updated_at"])
+        audit.record(actor, "tenant.close", organization)
+    return tenant
+
+
 def _tenants_where_can_create(actor):
     owned = set(Tenant.objects.filter(owner=actor, status="active").values_list("pk", flat=True))
     delegated = set(
@@ -94,6 +146,8 @@ def update_organization(actor, organization_id, data: dict):
             changes[field] = [getattr(organization, field), data[field]]
             setattr(organization, field, data[field])
     if changes:
+        if organization.tenant.status != "active":
+            raise Forbidden("Cet espace client est fermé.")
         if organization.status == Organization.Status.ARCHIVED and "status" not in changes:
             raise Forbidden("Organisation archivée : lecture seule.")
         organization.save()

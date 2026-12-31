@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -40,6 +41,8 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.audit",
     "apps.assistant",
+    "apps.files",
+    "apps.privacy",
 ]
 
 MIDDLEWARE = [
@@ -153,6 +156,9 @@ CELERY_BEAT_SCHEDULE = {
     "process_response_deadlines": {"task": "missions.process_response_deadlines", "schedule": 60.0},
     "flag_due_missions": {"task": "missions.flag_due_missions", "schedule": 900.0},
     "expire_actions": {"task": "assistant.expire_actions", "schedule": 60.0},
+    "check_push_receipts": {"task": "notifications.check_push_receipts", "schedule": 900.0},
+    "apply_retention": {"task": "privacy.apply_retention", "schedule": crontab(hour=3, minute=20)},
+    "rescan_pending_files": {"task": "files.rescan_pending", "schedule": 600.0},
 }
 
 # Valeurs par défaut du chapitre 15, configurables.
@@ -175,7 +181,35 @@ NYSAS = {
     "ASSISTANT_MONTHLY_REQUESTS_PER_TENANT": env.int("ASSISTANT_MONTHLY_REQUESTS_PER_TENANT", default=5000),
     "ASSISTANT_QUOTA_ALERT_RATIO": 0.8,
     "REMINDER_DAY_BEFORE_TIME": env("REMINDER_DAY_BEFORE_TIME", default="18:00"),
+    "DICTATION_MAX_SECONDS": 60,
+    "DICTATION_MAX_BYTES": 2 * 1024 * 1024,
+    # Droits des personnes et conservation (11.3)
+    "EXPORT_LINK_DAYS": 7,
+    "EXPORTS_PER_DAY": 3,
+    "ACCOUNT_ERASURE_DAYS": 30,
+    "CONVERSATION_RETENTION_DAYS": 365,
+    "AUDIT_RETENTION_DAYS": 365,
+    "INVITATION_RETENTION_DAYS": 90,
+    # Fichiers (11.1)
+    "FILE_MAX_BYTES": 25 * 1024 * 1024,
+    "FILE_UPLOAD_URL_SECONDS": 15 * 60,
+    "FILE_DOWNLOAD_URL_SECONDS": 5 * 60,
 }
+
+# Push : « expo » ou vide (pas de push ; la notification interne existe toujours).
+PUSH_PROVIDER = env("PUSH_PROVIDER", default="")
+EXPO_ACCESS_TOKEN = env("EXPO_ACCESS_TOKEN", default="")
+
+# Stockage : « local » (développement, tests) ou « r2 ». Antivirus : « clamd », « signature » (tests) ou vide.
+FILE_STORAGE = env("FILE_STORAGE", default="local")
+FILES_LOCAL_DIR = env("FILES_LOCAL_DIR", default=str(BASE_DIR / "var" / "files"))
+FILE_SCANNER = env("FILE_SCANNER", default="signature" if APP_ENV in ("local", "test") else "")
+CLAMD_HOST = env("CLAMD_HOST", default="localhost")
+CLAMD_PORT = env.int("CLAMD_PORT", default=3310)
+R2_ACCOUNT_ID = env("R2_ACCOUNT_ID", default="")
+R2_BUCKET = env("R2_BUCKET", default="")
+R2_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID", default="")
+R2_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY", default="")
 
 # Fournisseur LLM : chemin d'import d'une classe LLMProvider, ou vide (assistant indisponible, formulaires).
 LLM_PROVIDER = env("LLM_PROVIDER", default="")
@@ -184,6 +218,11 @@ LLM_API_KEY = env("LLM_API_KEY", default="")
 # Prix par million de jetons, pour le coût estimé (8.8).
 LLM_INPUT_PRICE = env.float("LLM_INPUT_PRICE", default=0.0)
 LLM_OUTPUT_PRICE = env.float("LLM_OUTPUT_PRICE", default=0.0)
+
+# Transcription : chemin d'import d'un Transcriber, « demo », ou vide (dictée indisponible, saisie au clavier).
+STT_PROVIDER = env("STT_PROVIDER", default="")
+STT_API_KEY = env("STT_API_KEY", default="")
+STT_PRICE_PER_MINUTE = env.float("STT_PRICE_PER_MINUTE", default=0.0)
 
 LOGGING = {
     "version": 1,

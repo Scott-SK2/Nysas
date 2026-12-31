@@ -9,10 +9,10 @@ La référence est le cahier des charges développeurs v1.0 ; les numéros entre
 | --- | --- | --- |
 | S0 | Dépôt, CI, environnement local, schéma, contrat OpenAPI | Fait. Staging à faire. |
 | S1 | Comptes, MFA, organisations, invitations, équipes, permissions, audit, e-mails | Fait. |
-| S2 | Agenda, missions, affectations, états, commentaires, sous-tâches | Fait, sauf les pièces jointes. |
+| S2 | Agenda, missions, affectations, états, commentaires, sous-tâches | Fait. Pièces jointes : stockage local en développement ; R2 et ClamAV restent à essayer sur de vrais services. |
 | S3 | Assistant texte, outils, politique, approbations, groupes d'actions | Fait avec un fournisseur factice. Reste à brancher un vrai fournisseur et à mesurer le jeu de 100 commandes. |
-| S4 | Dictée, push, préférences, plages silencieuses | À faire (l'outbox et les rappels existent). |
-| S5 | Export, suppression de compte, durcissement, tests de bout en bout | Bout en bout web fait. Le reste est à faire. |
+| S4 | Dictée, push, préférences, plages silencieuses | Fait côté serveur, avec des faux fournisseurs. Restent à choisir un fournisseur de transcription et à essayer Expo Push avec l'application mobile. |
+| S5 | Export, suppression de compte, durcissement, tests de bout en bout | Export, clôture et effacement du compte, conservation, bout en bout web : faits. Durcissement et test d'intrusion à faire. |
 | Web | Les dix écrans du chapitre 10 | Fait pour tout ce que l'API propose. Restent fichiers, dictée, export, suppression de compte et préférences de notification, qui attendent leur lot côté API. |
 | Mobile | Expo | À faire. |
 | Web, mobile | Next.js, Expo, client d'API généré | À faire. |
@@ -102,6 +102,10 @@ python manage.py spectacular --validate --fail-on-warn --file ../docs/openapi.ya
 | `test_scenario_captation.py` | Le scénario 2.1 et les stories US-03 à US-08, US-18 |
 | `test_accounts.py`, `test_organizations.py`, `test_agenda.py` | US-01, US-09, US-11, US-15, connexion et MFA |
 | `test_assistant.py` | US-02, US-03, US-10, US-12 : outils, politique 8.4, approbations, contenu non fiable, pannes, quotas |
+| `test_files.py` | Pièces jointes : dépôt signé, type vérifié sur le contenu, antivirus, droits de l'objet joint |
+| `test_push_preferences.py` | Préférences, plage silencieuse, appareils, push sans détail métier, reçus |
+| `test_dictation.py` | US-16 : dictée, limites, audio conservé nulle part |
+| `test_privacy.py` | US-17 : export, clôture puis effacement, transfert d'espace client, durées de conservation |
 | `test_api_conventions.py` | Format d'erreur, corrélation, idempotence, pagination, contrat OpenAPI |
 
 Le test d'isolation lit les routes dans la configuration des URL : une route ajoutée sans y être déclarée

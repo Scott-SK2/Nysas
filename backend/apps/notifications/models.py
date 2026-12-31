@@ -37,3 +37,63 @@ class OutboxEvent(BaseModel):
     class Meta:
         db_table = "outbox_event"
         indexes = [models.Index(fields=["state", "next_attempt_at"], name="outbox_state_next_idx")]
+
+
+class NotificationPreference(BaseModel):
+    """Canaux par catégorie. La ligne de catégorie « all » porte la plage silencieuse de l'utilisateur."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notification_preferences"
+    )
+    organization_id = models.UUIDField(null=True, blank=True)
+    category = models.CharField(max_length=32)
+    channels = models.JSONField(default=list)
+    quiet_start = models.TimeField(null=True, blank=True)
+    quiet_end = models.TimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "notification_preference"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "category"], name="notification_preference_user_category_uniq")
+        ]
+
+
+class DeviceToken(BaseModel):
+    class Platform(models.TextChoices):
+        IOS = "ios"
+        ANDROID = "android"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="device_tokens")
+    platform = models.CharField(max_length=16, choices=Platform.choices)
+    token = models.CharField(max_length=255, unique=True)
+    active = models.BooleanField(default=True)
+    last_seen_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "device_token"
+
+
+class NotificationDelivery(BaseModel):
+    class Status(models.TextChoices):
+        QUEUED = "queued"
+        SENT = "sent"
+        DELIVERED = "delivered"
+        FAILED = "failed"
+
+    notification = models.ForeignKey(Notification, on_delete=models.CASCADE, related_name="deliveries")
+    channel = models.CharField(max_length=16)
+    device = models.ForeignKey(DeviceToken, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=200, blank=True)
+    # Identifiant du reçu chez le fournisseur push, pour connaître l'issue réelle de l'envoi.
+    provider_ref = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        db_table = "notification_delivery"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["notification", "channel", "device"], name="notification_delivery_uniq", nulls_distinct=False
+            )
+        ]
+        indexes = [models.Index(fields=["status", "channel"], name="delivery_status_idx")]

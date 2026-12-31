@@ -48,6 +48,12 @@ QuotaExceeded = _make("QuotaExceeded", 429, "QUOTA_EXCEEDED", "Quota de l'assist
 AssistantUnavailable = _make(
     "AssistantUnavailable", 503, "ASSISTANT_UNAVAILABLE", "L'assistant est indisponible. Utilisez les formulaires."
 )
+FileNotReady = _make("FileNotReady", 409, "FILE_NOT_READY", "Le fichier est encore en cours d'analyse.")
+FileRejected = _make("FileRejected", 409, "FILE_REJECTED", "Ce fichier a été refusé par l'analyse de sécurité.")
+ServiceUnavailable = _make("ServiceUnavailable", 503, "SERVICE_UNAVAILABLE", "Service momentanément indisponible.")
+TenantOwner = _make(
+    "TenantOwner", 409, "TENANT_OWNER", "Transférez ou fermez d'abord l'espace client dont vous êtes propriétaire."
+)
 RateLimited = _make("RateLimited", 429, "RATE_LIMITED", "Trop de tentatives. Réessayez plus tard.")
 
 

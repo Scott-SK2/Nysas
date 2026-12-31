@@ -171,6 +171,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/Profile'
           description: ''
+  /api/v1/assistant/transcriptions:
+    post:
+      operationId: assistant_transcription
+      tags:
+      - assistant
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TranscriptionInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transcription'
+          description: ''
   /api/v1/auth/logout:
     post:
       operationId: auth_logout
@@ -412,6 +433,45 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/devices:
+    post:
+      operationId: devices_register
+      tags:
+      - devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+          description: ''
+  /api/v1/devices/{device_id}:
+    delete:
+      operationId: devices_delete
+      parameters:
+      - in: path
+        name: device_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - devices
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/events:
     get:
       operationId: events_list
@@ -537,6 +597,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Event'
           description: ''
+  /api/v1/events/{event_id}/files:
+    get:
+      operationId: events_files
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - events
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilePage'
+          description: ''
   /api/v1/events/{event_id}/responses:
     post:
       operationId: events_respond
@@ -564,6 +646,89 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Participant'
+          description: ''
+  /api/v1/files:
+    post:
+      operationId: files_reserve
+      tags:
+      - files
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileReserveInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileReservation'
+          description: ''
+  /api/v1/files/{file_id}:
+    delete:
+      operationId: files_delete
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - files
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/files/{file_id}/complete:
+    post:
+      operationId: files_complete
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - files
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/File'
+          description: ''
+  /api/v1/files/{file_id}/download:
+    get:
+      operationId: files_download
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - files
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileDownload'
           description: ''
   /api/v1/invitations/{invitation_id}:
     delete:
@@ -640,6 +805,87 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+    delete:
+      operationId: me_delete
+      description: Clôt le compte tout de suite ; les données personnelles sont effacées
+        30 jours plus tard.
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/me/export:
+    post:
+      operationId: me_export
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataRequest'
+          description: ''
+  /api/v1/me/export/{token}:
+    post:
+      operationId: me_export_download
+      description: 'Accès par le jeton reçu par e-mail, sans session : un compte clôturé
+        doit pouvoir retirer son export.'
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - me
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportDownload'
+          description: ''
+  /api/v1/me/preferences:
+    get:
+      operationId: preferences_retrieve
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+          description: ''
+    put:
+      operationId: preferences_update
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesRequest'
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
           description: ''
   /api/v1/memberships/{membership_id}:
     patch:
@@ -906,6 +1152,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Comment'
+          description: ''
+  /api/v1/missions/{mission_id}/files:
+    get:
+      operationId: missions_files
+      parameters:
+      - in: path
+        name: mission_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - missions
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilePage'
           description: ''
   /api/v1/missions/{mission_id}/history:
     get:
@@ -1582,6 +1850,56 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/tenants/{tenant_id}/close:
+    post:
+      operationId: tenants_close
+      parameters:
+      - in: path
+        name: tenant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tenants
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
+  /api/v1/tenants/{tenant_id}/transfer:
+    post:
+      operationId: tenants_transfer
+      parameters:
+      - in: path
+        name: tenant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tenants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantTransferInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+        cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
   /api/v1/today:
     get:
       operationId: today
@@ -1983,6 +2301,54 @@ components:
             minLength: 1
       required:
       - capabilities
+    CategoryEnum:
+      enum:
+      - assignments
+      - missions
+      - events
+      - reminders
+      - system
+      type: string
+      description: |-
+        * `assignments` - assignments
+        * `missions` - missions
+        * `events` - events
+        * `reminders` - reminders
+        * `system` - system
+    CategoryPreference:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelsEnum'
+          maxItems: 2
+      required:
+      - category
+      - channels
+    CategoryPreferenceRequest:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelsEnum'
+          maxItems: 2
+      required:
+      - category
+      - channels
+    ChannelsEnum:
+      enum:
+      - push
+      - email
+      type: string
+      description: |-
+        * `push` - push
+        * `email` - email
     Comment:
       type: object
       properties:
@@ -2213,6 +2579,47 @@ components:
       - next
       - previous
       - results
+    DataRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/DataTypeEnum'
+        status:
+          $ref: '#/components/schemas/DataStatusEnum'
+        due_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - due_at
+      - id
+      - type
+    DataStatusEnum:
+      enum:
+      - pending
+      - done
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `done` - Done
+        * `failed` - Failed
+    DataTypeEnum:
+      enum:
+      - export
+      - erasure
+      type: string
+      description: |-
+        * `export` - Export
+        * `erasure` - Erasure
     DecisionEnum:
       enum:
       - approve
@@ -2233,6 +2640,40 @@ components:
       required:
       - args_hash
       - decision
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        active:
+          type: boolean
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - active
+      - id
+      - last_seen_at
+      - platform
+    DeviceRequest:
+      type: object
+      properties:
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 255
+      required:
+      - platform
+      - token
     Event:
       type: object
       properties:
@@ -2418,6 +2859,143 @@ components:
       - end_at
       - start_at
       - title
+    ExportDownload:
+      type: object
+      properties:
+        url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - expires_at
+      - url
+    File:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        mime:
+          type: string
+          maxLength: 120
+        size:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        scan_status:
+          $ref: '#/components/schemas/ScanStatusEnum'
+        uploaded:
+          type: boolean
+          readOnly: true
+        uploader_id:
+          type: string
+          format: uuid
+          readOnly: true
+        uploader_name:
+          type: string
+          readOnly: true
+        mission_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        event_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        comment_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - comment_id
+      - created_at
+      - event_id
+      - id
+      - mime
+      - mission_id
+      - name
+      - size
+      - uploaded
+      - uploader_id
+      - uploader_name
+    FileDownload:
+      type: object
+      properties:
+        url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - expires_at
+      - url
+    FilePage:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/File'
+      required:
+      - next
+      - previous
+      - results
+    FileReservation:
+      type: object
+      properties:
+        file:
+          $ref: '#/components/schemas/File'
+        upload:
+          $ref: '#/components/schemas/Upload'
+      required:
+      - file
+      - upload
+    FileReserveInputRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        mime:
+          type: string
+          minLength: 1
+          maxLength: 120
+        size:
+          type: integer
+          minimum: 1
+        mission_id:
+          type: string
+          format: uuid
+        event_id:
+          type: string
+          format: uuid
+        comment_id:
+          type: string
+          format: uuid
+      required:
+      - mime
+      - name
+      - size
     Invitation:
       type: object
       properties:
@@ -2545,6 +3123,11 @@ components:
           items:
             $ref: '#/components/schemas/MembershipBrief'
           readOnly: true
+        owned_tenants:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnedTenant'
+          readOnly: true
       required:
       - email
       - full_name
@@ -2552,6 +3135,7 @@ components:
       - memberships
       - mfa_enabled
       - mfa_required
+      - owned_tenants
       - timezone
     Membership:
       type: object
@@ -3027,7 +3611,7 @@ components:
           type: string
           maxLength: 200
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/OrganizationTypeEnum'
         timezone:
           type: string
         contact:
@@ -3075,7 +3659,7 @@ components:
           minLength: 1
           maxLength: 200
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/OrganizationTypeEnum'
         timezone:
           type: string
           minLength: 1
@@ -3098,6 +3682,29 @@ components:
       description: |-
         * `active` - Active
         * `archived` - Archived
+    OrganizationTypeEnum:
+      enum:
+      - asbl
+      - company
+      - project
+      - other
+      type: string
+      description: |-
+        * `asbl` - Asbl
+        * `company` - Company
+        * `project` - Project
+        * `other` - Other
+    OwnedTenant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
     Participant:
       type: object
       properties:
@@ -3270,7 +3877,7 @@ components:
           minLength: 1
           maxLength: 200
         type:
-          $ref: '#/components/schemas/TypeEnum'
+          $ref: '#/components/schemas/OrganizationTypeEnum'
         timezone:
           type: string
           minLength: 1
@@ -3463,6 +4070,44 @@ components:
       required:
       - full_name
       - id
+    PlatformEnum:
+      enum:
+      - ios
+      - android
+      type: string
+      description: |-
+        * `ios` - Ios
+        * `android` - Android
+    Preferences:
+      type: object
+      properties:
+        quiet_start:
+          type: string
+          format: time
+          nullable: true
+        quiet_end:
+          type: string
+          format: time
+          nullable: true
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryPreference'
+    PreferencesRequest:
+      type: object
+      properties:
+        quiet_start:
+          type: string
+          format: time
+          nullable: true
+        quiet_end:
+          type: string
+          format: time
+          nullable: true
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryPreferenceRequest'
     PriorityEnum:
       enum:
       - low
@@ -3756,6 +4401,16 @@ components:
       required:
       - organization_id
       - tool
+    ScanStatusEnum:
+      enum:
+      - pending
+      - clean
+      - rejected
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `clean` - Clean
+        * `rejected` - Rejected
     Slot:
       type: object
       properties:
@@ -3929,6 +4584,35 @@ components:
           type: boolean
       required:
       - name
+    Tenant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        status:
+          type: string
+          maxLength: 16
+        owner_id:
+          type: string
+          format: uuid
+          readOnly: true
+      required:
+      - id
+      - name
+      - owner_id
+    TenantTransferInputRequest:
+      type: object
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+      required:
+      - membership_id
     Today:
       type: object
       properties:
@@ -3986,6 +4670,30 @@ components:
       required:
       - email
       - password
+    Transcription:
+      type: object
+      properties:
+        text:
+          type: string
+        duration_seconds:
+          type: number
+          format: double
+      required:
+      - duration_seconds
+      - text
+    TranscriptionInputRequest:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          format: uuid
+        audio:
+          type: string
+          format: binary
+          description: m4a ou webm, 60 secondes au plus.
+      required:
+      - audio
+      - organization_id
     TransitionInputRequest:
       type: object
       properties:
@@ -4000,18 +4708,21 @@ components:
       required:
       - to
       - version
-    TypeEnum:
-      enum:
-      - asbl
-      - company
-      - project
-      - other
-      type: string
-      description: |-
-        * `asbl` - Asbl
-        * `company` - Company
-        * `project` - Project
-        * `other` - Other
+    Upload:
+      type: object
+      properties:
+        url:
+          type: string
+        method:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - headers
+      - method
+      - url
     UserBrief:
       type: object
       properties:

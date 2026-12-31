@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.authentication import REFRESH_COOKIE, check_csrf, clear_session_cookies, set_session_cookies
-from common.errors import NotAuthenticated, error_body
+from common.errors import NotAuthenticated, ValidationFailed, error_body
 from common.time import validate_timezone
 
 from . import services
@@ -53,10 +53,14 @@ class MeSerializer(serializers.ModelSerializer):
     timezone = serializers.CharField(validators=[validate_timezone])
     mfa_required = serializers.SerializerMethodField()
     memberships = serializers.SerializerMethodField()
+    owned_tenants = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "locale", "timezone", "mfa_enabled", "mfa_required", "memberships"]
+        fields = [
+            "id", "email", "full_name", "locale", "timezone", "mfa_enabled", "mfa_required", "memberships",
+            "owned_tenants",
+        ]  # fmt: skip
         read_only_fields = ["id", "email", "mfa_enabled"]
 
     def get_mfa_required(self, obj) -> bool:
@@ -64,6 +68,13 @@ class MeSerializer(serializers.ModelSerializer):
         from django.conf import settings
 
         return settings.NYSAS["MFA_ENFORCED"] and obj.mfa_required
+
+    @extend_schema_field(
+        inline_serializer("OwnedTenant", {"id": serializers.UUIDField(), "name": serializers.CharField()}, many=True)
+    )
+    def get_owned_tenants(self, obj) -> list:
+        """Espaces clients actifs dont la personne est propriétaire : à transférer ou fermer avant de partir."""
+        return [{"id": str(t.pk), "name": t.name} for t in obj.owned_tenants.filter(status="active")]
 
     @extend_schema_field(MembershipBrief(many=True))
     def get_memberships(self, obj) -> list:
@@ -193,3 +204,20 @@ class MeView(APIView):
         data.is_valid(raise_exception=True)
         user = services.update_profile(request.user, data.validated_data)
         return Response(MeSerializer(user).data)
+
+    @extend_schema(
+        request=inline_serializer("AccountDeletion", {"password": serializers.CharField()}),
+        responses={204: None},
+        operation_id="me_delete",
+    )
+    def delete(self, request):
+        """Clôt le compte tout de suite ; les données personnelles sont effacées 30 jours plus tard."""
+        from apps.privacy import services as privacy
+
+        password = request.data.get("password") if isinstance(request.data, dict) else None
+        if not isinstance(password, str) or not password:
+            raise ValidationFailed(fields={"password": ["Confirmez avec votre mot de passe."]})
+        privacy.close_account(request.user, password)
+        response = Response(status=204)
+        clear_session_cookies(response)
+        return response

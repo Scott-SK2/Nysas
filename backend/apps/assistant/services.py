@@ -97,18 +97,61 @@ def _check_quota(tenant):
         logger.warning("assistant quota above alert ratio", extra={"tenant_id": str(tenant.pk)})
 
 
-def _record_usage(actor, tenant, *, requests=0, input_tokens=0, output_tokens=0):
+def _record_usage(actor, tenant, *, requests=0, input_tokens=0, output_tokens=0, audio_seconds=0):
     cost = (
         Decimal(input_tokens) * Decimal(str(settings.LLM_INPUT_PRICE))
         + Decimal(output_tokens) * Decimal(str(settings.LLM_OUTPUT_PRICE))
-    ) / Decimal(1_000_000)
+    ) / Decimal(1_000_000) + Decimal(audio_seconds) * Decimal(str(settings.STT_PRICE_PER_MINUTE)) / Decimal(60)
     AssistantUsage.objects.get_or_create(user=actor, tenant=tenant, month=_month())
     AssistantUsage.objects.filter(user=actor, tenant=tenant, month=_month()).update(
         requests=F("requests") + requests,
         input_tokens=F("input_tokens") + input_tokens,
         output_tokens=F("output_tokens") + output_tokens,
+        audio_seconds=F("audio_seconds") + audio_seconds,
         estimated_cost=F("estimated_cost") + cost,
     )
+
+
+# --- Dictée (8.7) --------------------------------------------------------------------------------------------
+
+AUDIO_TYPES = {
+    "audio/mp4": "isobmff", "audio/m4a": "isobmff", "audio/x-m4a": "isobmff", "audio/webm": "matroska",
+    "video/webm": "matroska",
+}  # fmt: skip
+
+
+def transcribe(actor, organization_id, audio: bytes, mime: str, *, transcriber=None) -> dict:
+    """Transcrit une dictée courte. Le texte revient à l'utilisateur, qui le corrige avant de l'envoyer : rien
+    n'est transmis à l'assistant ici. L'audio n'est conservé nulle part."""
+    from apps.files import sniff
+
+    from . import stt
+
+    membership = _membership(actor, organization_id)
+    _check_rate(actor)
+    limit = settings.NYSAS["DICTATION_MAX_SECONDS"]
+    family = AUDIO_TYPES.get(mime.split(";")[0].strip().lower())
+    if family is None or sniff.detect(audio[:4096]) != family:
+        raise ValidationFailed(fields={"audio": ["Formats acceptés : m4a et webm."]})
+    too_long = ValidationFailed(fields={"audio": [f"{limit} secondes au plus."]})
+    if len(audio) > settings.NYSAS["DICTATION_MAX_BYTES"] or (stt.m4a_duration(audio) or 0) > limit:
+        raise too_long
+    try:
+        text, seconds = (transcriber or stt.get_transcriber()).transcribe(
+            audio, mime, get_profile(actor).language, llm.TIMEOUT_SECONDS
+        )
+    except stt.TranscriptionError:
+        raise AssistantUnavailable("La dictée est indisponible. Saisissez votre demande au clavier.")
+    finally:
+        del audio
+    _record_usage(actor, membership.organization.tenant, audio_seconds=round(seconds))
+    audit.record(
+        actor, "assistant.transcription", via="assistant", organization_id=membership.organization_id,
+        object_type="user", object_id=actor.pk, changes={"seconds": round(seconds)},
+    )  # fmt: skip
+    if seconds > limit:
+        raise too_long
+    return {"text": text.strip()[:2000], "duration_seconds": round(seconds, 1)}
 
 
 # --- Profil --------------------------------------------------------------------------------------------------

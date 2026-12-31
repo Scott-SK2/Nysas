@@ -62,6 +62,13 @@ def active_memberships(user):
     )
 
 
+def active_memberships_all():
+    now = timezone.now()
+    return Membership.objects.filter(status=Membership.Status.ACTIVE).filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=now)
+    )
+
+
 def has_privileged_role(user) -> bool:
     return active_memberships(user).filter(role__in=PRIVILEGED_ROLES).exists()
 

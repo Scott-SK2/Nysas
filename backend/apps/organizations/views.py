@@ -8,7 +8,7 @@ from common.pagination import page_of, paginate
 from common.time import validate_timezone
 
 from . import services
-from .models import Contact, Invitation, Membership, Organization, Role, Team, TeamMember
+from .models import Contact, Invitation, Membership, Organization, Role, Team, TeamMember, Tenant
 
 
 class OrganizationSerializer(serializers.ModelSerializer):
@@ -262,3 +262,32 @@ class ContactListView(APIView):
         data.is_valid(raise_exception=True)
         contact = services.create_contact(request.user, organization_id, data.validated_data)
         return Response(ContactSerializer(contact).data, status=201)
+
+
+class TenantSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Tenant
+        fields = ["id", "name", "status", "owner_id"]
+
+
+class TenantTransferInput(serializers.Serializer):
+    membership_id = serializers.UUIDField()
+
+
+class TenantTransferView(APIView):
+    @extend_schema(
+        request=TenantTransferInput,
+        responses=TenantSerializer,
+        operation_id="tenants_transfer",
+    )
+    def post(self, request, tenant_id):
+        data = TenantTransferInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        tenant = services.transfer_tenant(request.user, tenant_id, data.validated_data["membership_id"])
+        return Response(TenantSerializer(tenant).data)
+
+
+class TenantCloseView(APIView):
+    @extend_schema(request=None, responses=TenantSerializer, operation_id="tenants_close")
+    def post(self, request, tenant_id):
+        return Response(TenantSerializer(services.close_tenant(request.user, tenant_id)).data)

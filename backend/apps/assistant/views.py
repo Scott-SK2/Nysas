@@ -1,8 +1,12 @@
+from django.conf import settings
+from django.core.files.uploadhandler import MemoryFileUploadHandler
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.errors import ValidationFailed
 from common.idempotence import idempotent
 from common.pagination import page_of, paginate
 
@@ -118,6 +122,38 @@ class AssistantMessageView(APIView):
         v = data.validated_data
         reply = services.handle_message(request.user, v["organization_id"], v.get("conversation_id"), v["text"])
         return Response(AssistantReply(reply).data)
+
+
+class TranscriptionInput(serializers.Serializer):
+    organization_id = serializers.UUIDField()
+    audio = serializers.FileField(help_text="m4a ou webm, 60 secondes au plus.")
+
+
+class TranscriptionView(APIView):
+    parser_classes = [MultiPartParser]
+
+    def initialize_request(self, request, *args, **kwargs):
+        # L'audio reste en mémoire : aucun fichier temporaire n'est écrit sur disque (8.7).
+        request.upload_handlers = [MemoryFileUploadHandler(request)]
+        return super().initialize_request(request, *args, **kwargs)
+
+    @extend_schema(
+        request={"multipart/form-data": TranscriptionInput},
+        responses=inline_serializer(
+            "Transcription", {"text": serializers.CharField(), "duration_seconds": serializers.FloatField()}
+        ),
+        operation_id="assistant_transcription",
+    )
+    def post(self, request):
+        length = int(request.META.get("CONTENT_LENGTH") or 0)
+        if length > settings.NYSAS["DICTATION_MAX_BYTES"] + 4096:
+            raise ValidationFailed(fields={"audio": ["60 secondes au plus."]})
+        data = TranscriptionInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        audio = data.validated_data["audio"]
+        return Response(
+            services.transcribe(request.user, data.validated_data["organization_id"], audio.read(), audio.content_type)
+        )
 
 
 class AssistantActionView(APIView):

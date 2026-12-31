@@ -15,8 +15,9 @@ from apps.agenda import services as agenda
 from apps.agenda.models import Availability
 from apps.assistant import services as assistant
 from apps.assistant.llm import ScriptedProvider, call
+from apps.files.models import Attachment, File
 from apps.missions import services as missions
-from apps.notifications.models import Notification
+from apps.notifications.models import DeviceToken, Notification
 from apps.organizations import services as orgs
 from apps.organizations.models import Contact
 
@@ -30,6 +31,12 @@ PREFIX = "api/v1/"
 NOT_TENANT_SCOPED = {
     "auth/token", "auth/refresh", "auth/logout", "auth/mfa/enroll", "auth/mfa/verify", "auth/password/reset",
     "auth/password/confirm", "me", "schema", "invitations/<str:token>/accept",
+    # Données propres à la personne connectée, sans objet d'organisation dans la route.
+    "me/preferences", "me/export", "devices",
+    # Accès par jeton signé ou haché, sans session (tests dédiés : test_files, test_privacy).
+    "me/export/<str:token>", "files/local/<str:token>",
+    # Corps multipart : contrôles d'accès vérifiés dans test_dictation.
+    "assistant/transcriptions",
 }  # fmt: skip
 ACTORS = ["other_org", "other_tenant", "revoked", "unassigned_external"]
 # Un prestataire reste membre : il peut déclarer ses propres disponibilités.
@@ -79,6 +86,14 @@ class Scene:
                 "end_at": future(50, 1).isoformat(),
             }))),
         )  # fmt: skip
+        self.file = File.objects.create(
+            organization=w.org, uploader=w.owner, name="brief confidentiel.pdf", mime="application/pdf", size=10,
+            storage_key=f"org/{w.org.pk}/isolation", scan_status="clean", uploaded_at=future(-1),
+        )  # fmt: skip
+        Attachment.objects.create(file=self.file, mission=self.mission)
+        self.device = DeviceToken.objects.create(
+            user=w.owner, platform="ios", token="ExponentPushToken[isolation]", last_seen_at=future(-1)
+        )
         orgs.revoke_membership(w.owner, revoked_m.pk)
         self.users = {
             "other_org": w.other_org_member_m.user,
@@ -101,6 +116,9 @@ class Scene:
             "availability_id": self.availability.pk,
             "action_id": proposal["actions"][0]["id"],
             "conversation_id": proposal["conversation_id"],
+            "file_id": self.file.pk,
+            "device_id": self.device.pk,
+            "tenant_id": w.tenant.pk,
         }
         org, start = str(w.org.pk), future(40)
         self.bodies = {
@@ -140,6 +158,12 @@ class Scene:
             ("assistant/actions/<uuid:action_id>/decision", "post"): {
                 "decision": "approve", "args_hash": proposal["group"]["args_hash"],
             },
+            ("files", "post"): {
+                "name": "intrusion.pdf", "mime": "application/pdf", "size": 10, "mission_id": str(self.mission.pk),
+            },
+            ("files/<uuid:file_id>/complete", "post"): {},
+            ("tenants/<uuid:tenant_id>/transfer", "post"): {"membership_id": str(w.admin_m.pk)},
+            ("tenants/<uuid:tenant_id>/close", "post"): {},
             ("assistant/profile", "put"): {
                 "rules": [{"organization_id": org, "tool": "schedule_reminder", "auto_execute": True}]
             },
@@ -151,7 +175,7 @@ class Scene:
         # Rien de ceci ne doit apparaître dans une réponse faite à un intrus.
         self.secrets = [
             "Captation", "Conférence", "Bruxelles", "confidentiel", "Communication", "Genius Harmony",
-            "invite@example.test", *(str(v) for k, v in self.ids.items() if k != "organization_id"),
+            "invite@example.test", *(str(v) for k, v in self.ids.items() if k not in ("organization_id", "tenant_id")),
             *(u.email for u in (w.owner, w.admin_m.user, w.member_m.user, w.scott)),
         ]  # fmt: skip
 
