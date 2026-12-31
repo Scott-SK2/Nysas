@@ -6,7 +6,7 @@ import { api, type Schemas, unwrap } from "@/api/client";
 import { Alert, Empty, errorText, Resource } from "@/components/states";
 import { Badge, Field, PageTitle } from "@/components/ui";
 import { t } from "@/i18n";
-import { addDays, day, dayKey, localToIso, startOfDay, time } from "@/lib/format";
+import { addDays, day, dayKey, isoToLocal, localToIso, moment, startOfDay, time } from "@/lib/format";
 import { isAdmin, useSession } from "@/lib/session";
 import { useQuery } from "@/lib/useQuery";
 
@@ -33,6 +33,7 @@ export default function AgendaPage() {
   const [view, setView] = useState<View>("week");
   const [anchor, setAnchor] = useState(() => new Date());
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<Event>();
   const [notice, setNotice] = useState<{ kind: "success" | "warning"; text: string }>();
   const [from, to] = useMemo(() => period(view, anchor), [view, anchor]);
   const organization = membership?.organization_id;
@@ -41,6 +42,9 @@ export default function AgendaPage() {
     () => unwrap(api.GET("/api/v1/events", { params: { query: { from: from.toISOString(), to: to.toISOString(), organization } } })),
     [from.getTime(), to.getTime(), organization],
   );
+
+  const reminders = useQuery(() => unwrap(api.GET("/api/v1/reminders")), []);
+  const reminderOf = (eventId: string) => reminders.data?.results.find((r) => r.event_id === eventId && r.status === "scheduled");
 
   const groups = useMemo(() => {
     const byDay = new Map<string, Event[]>();
@@ -58,7 +62,7 @@ export default function AgendaPage() {
     } catch (cause) {
       setNotice({ kind: "warning", text: errorText(cause) });
     }
-    await events.reload();
+    await Promise.all([events.reload(), reminders.reload()]);
   }
 
   return (
@@ -73,14 +77,21 @@ export default function AgendaPage() {
         {t.agenda.title}
       </PageTitle>
       {notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
-      {creating && organization ? (
+      {(creating || editing) && organization ? (
         <EventForm
+          key={editing?.id ?? "new"}
           organizationId={organization}
-          onClose={() => setCreating(false)}
+          event={editing}
+          onClose={() => {
+            setCreating(false);
+            setEditing(undefined);
+          }}
           onCreated={(text, kind) => {
             setCreating(false);
+            setEditing(undefined);
             setNotice({ kind, text });
             void events.reload();
+            void reminders.reload();
           }}
         />
       ) : null}
@@ -127,6 +138,8 @@ export default function AgendaPage() {
                   {items.map((event) => {
                     const mine = event.participants.find((p) => p.membership_id === membership?.membership_id);
                     const canCancel = event.status !== "cancelled" && (event.owner_id === me.id || isAdmin(membership));
+                    const reminder = reminderOf(event.id);
+                    const upcoming = event.status !== "cancelled" && new Date(event.start_at) > new Date();
                     return (
                       <li key={event.id} className="row-between">
                         <div>
@@ -141,6 +154,7 @@ export default function AgendaPage() {
                               .filter(Boolean)
                               .join(" · ")}
                           </p>
+                          {reminder ? <p className="small">{t.agenda.reminderAt(moment(reminder.remind_at, me.timezone))}</p> : null}
                           {mine && mine.response !== "pending" ? (
                             <p className="small">
                               {t.agenda.yourAnswer} : {t.response[mine.response ?? "pending"]}
@@ -165,6 +179,36 @@ export default function AgendaPage() {
                                 </button>
                               ))
                             : null}
+                          {reminder ? (
+                            <button
+                              type="button"
+                              className="button button-secondary"
+                              onClick={() => void act(() => unwrap(api.DELETE("/api/v1/reminders/{reminder_id}", { params: { path: { reminder_id: reminder.id } } })))}
+                            >
+                              {t.agenda.reminderCancel}
+                            </button>
+                          ) : upcoming ? (
+                            <button
+                              type="button"
+                              className="button button-secondary"
+                              onClick={() => void act(() => unwrap(api.POST("/api/v1/reminders", { body: { event_id: event.id, day_before_time: "18:00" } })))}
+                            >
+                              {t.agenda.reminderAdd}
+                            </button>
+                          ) : null}
+                          {canCancel ? (
+                            <button
+                              type="button"
+                              className="button button-secondary"
+                              onClick={() => {
+                                setCreating(false);
+                                setEditing(event);
+                                window.scrollTo({ top: 0 });
+                              }}
+                            >
+                              {t.agenda.edit}
+                            </button>
+                          ) : null}
                           {canCancel ? (
                             <button
                               type="button"
@@ -193,10 +237,12 @@ export default function AgendaPage() {
 
 function EventForm({
   organizationId,
+  event: existing,
   onClose,
   onCreated,
 }: {
   organizationId: string;
+  event?: Event;
   onClose: () => void;
   onCreated: (text: string, kind: "success" | "warning") => void;
 }) {
@@ -205,7 +251,13 @@ function EventForm({
     () => unwrap(api.GET("/api/v1/organizations/{organization_id}/members", { params: { path: { organization_id: organizationId } } })),
     [organizationId],
   );
-  const [form, setForm] = useState({ title: "", start: "", end: "", location: "", description: "" });
+  const [form, setForm] = useState({
+    title: existing?.title ?? "",
+    start: existing ? isoToLocal(existing.start_at) : "",
+    end: existing ? isoToLocal(existing.end_at) : "",
+    location: existing?.location ?? "",
+    description: existing?.description ?? "",
+  });
   const [participants, setParticipants] = useState<string[]>([]);
   const [reminder, setReminder] = useState(false);
   const [error, setError] = useState("");
@@ -219,6 +271,23 @@ function EventForm({
     setBusy(true);
     setError("");
     try {
+      if (existing) {
+        const result = await unwrap(
+          api.PATCH("/api/v1/events/{event_id}", {
+            params: { path: { event_id: existing.id } },
+            body: {
+              title: form.title,
+              start_at: localToIso(form.start),
+              end_at: localToIso(form.end),
+              location: form.location,
+              description: form.description,
+              version: existing.version ?? 1,
+            },
+          }),
+        );
+        const text = [t.agenda.updated, result.conflicts.length ? t.agenda.conflict(result.conflicts.length) : ""].filter(Boolean).join(" ");
+        return onCreated(text, result.conflicts.length ? "warning" : "success");
+      }
       const result = await unwrap(
         api.POST("/api/v1/events", {
           body: {
@@ -248,14 +317,17 @@ function EventForm({
       if (reminderError) parts.push(reminderError);
       onCreated(parts.join(" "), result.conflicts.length || reminderError ? "warning" : "success");
     } catch (cause) {
+      // Modifié ailleurs entre-temps : on ferme et on recharge, pour repartir de la version à jour.
+      if ((cause as { code?: string }).code === "VERSION_CONFLICT") return onCreated(errorText(cause), "warning");
       setError(errorText(cause));
       setBusy(false);
     }
   }
 
+  const heading = existing ? t.agenda.editTitle : t.agenda.create;
   return (
-    <form className="card stack" onSubmit={submit} aria-label={t.agenda.create}>
-      <h2>{t.agenda.create}</h2>
+    <form className="card stack" onSubmit={submit} aria-label={heading}>
+      <h2>{heading}</h2>
       <Alert>{error}</Alert>
       <Field label={t.agenda.eventTitle}>{(props) => <input {...props} type="text" required maxLength={200} value={form.title} onChange={set("title")} />}</Field>
       <div className="grid-2">
@@ -268,7 +340,7 @@ function EventForm({
       <Field label={t.agenda.description} optional>
         {(props) => <textarea {...props} value={form.description} onChange={set("description")} />}
       </Field>
-      {members.data && members.data.results.length > 1 ? (
+      {!existing && members.data && members.data.results.length > 1 ? (
         <fieldset>
           <legend>{t.agenda.participants}</legend>
           {members.data.results
@@ -285,13 +357,15 @@ function EventForm({
             ))}
         </fieldset>
       ) : null}
-      <label className="check">
-        <input type="checkbox" checked={reminder} onChange={(e) => setReminder(e.target.checked)} />
-        {t.agenda.reminder}
-      </label>
+      {existing ? null : (
+        <label className="check">
+          <input type="checkbox" checked={reminder} onChange={(e) => setReminder(e.target.checked)} />
+          {t.agenda.reminder}
+        </label>
+      )}
       <div className="row">
         <button type="submit" className="button" disabled={busy}>
-          {t.common.create}
+          {existing ? t.common.save : t.common.create}
         </button>
         <button type="button" className="button button-secondary" onClick={onClose}>
           {t.common.cancel}

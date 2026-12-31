@@ -8,7 +8,7 @@ import { MissionBadges } from "@/components/MissionLine";
 import { Alert, Empty, errorText, Resource } from "@/components/states";
 import { Badge, Field, PageTitle, Section } from "@/components/ui";
 import { t } from "@/i18n";
-import { moment } from "@/lib/format";
+import { isoToLocal, localToIso, moment } from "@/lib/format";
 import { isAdmin, useSession } from "@/lib/session";
 import { useQuery } from "@/lib/useQuery";
 
@@ -47,6 +47,8 @@ export default function MissionPage() {
   const [reason, setReason] = useState("");
   const [comment, setComment] = useState("");
   const [task, setTask] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [done, setDone] = useState("");
 
   async function act(action: () => Promise<unknown>, after: () => Promise<unknown>) {
     setError("");
@@ -82,10 +84,26 @@ export default function MissionPage() {
         const mine = roles(data);
         const available = TRANSITIONS.filter((x) => x.from === data.state && x.who.some((who) => mine.includes(who)));
         const assignments = data.assignments as Schemas["Assignment"][];
+        const manages = mine.includes("requester") || mine.includes("admin");
+        const open = data.state !== "done" && data.state !== "cancelled";
         return (
           <>
             <PageTitle action={<MissionBadges mission={data} />}>{data.title}</PageTitle>
             <Alert>{error}</Alert>
+            <Alert kind="success">{done}</Alert>
+            {editing ? (
+              <MissionForm
+                mission={data}
+                onClose={() => setEditing(false)}
+                onSaved={(failure) => {
+                  setEditing(false);
+                  setError(failure ?? "");
+                  setDone(failure ? "" : t.missions.updated);
+                  void mission.reload();
+                  void history.reload();
+                }}
+              />
+            ) : null}
             <section className="card stack">
               {data.brief ? <p className="pre">{data.brief}</p> : null}
               <dl className="facts">
@@ -119,6 +137,13 @@ export default function MissionPage() {
                   </>
                 ) : null}
               </dl>
+              {manages && open && !editing ? (
+                <div>
+                  <button type="button" className="button button-secondary" onClick={() => setEditing(true)}>
+                    {t.missions.edit}
+                  </button>
+                </div>
+              ) : null}
             </section>
 
             {available.length ? (
@@ -169,7 +194,24 @@ export default function MissionPage() {
                     <li key={assignment.id}>
                       <div className="row-between">
                         <span>{assignment.target_name}</span>
-                        <Badge value={assignment.response ?? "pending"} labels={t.response} />
+                        <span className="row">
+                          <Badge value={assignment.response ?? "pending"} labels={t.response} />
+                          {manages && open ? (
+                            <button
+                              type="button"
+                              className="button button-secondary"
+                              onClick={() => {
+                                if (window.confirm(t.missions.removeConfirm(assignment.target_name)))
+                                  void act(
+                                    () => unwrap(api.DELETE("/api/v1/assignments/{assignment_id}", { params: { path: { assignment_id: assignment.id } } })),
+                                    mission.reload,
+                                  );
+                              }}
+                            >
+                              {t.missions.removeAssignment}
+                            </button>
+                          ) : null}
+                        </span>
                       </div>
                       {assignment.response_reason ? (
                         <p className="muted">
@@ -185,6 +227,12 @@ export default function MissionPage() {
                   ))}
                 </ul>
               )}
+              {manages && open ? (
+                <AssignmentForm
+                  mission={data}
+                  onAdd={(body) => act(() => unwrap(api.POST("/api/v1/missions/{mission_id}/assignments", { ...path, body })), mission.reload)}
+                />
+              ) : null}
             </Section>
 
             <Section title={t.missions.tasks}>
@@ -294,5 +342,147 @@ export default function MissionPage() {
         );
       }}
     </Resource>
+  );
+}
+
+function AssignmentForm({ mission, onAdd }: { mission: Mission; onAdd: (body: Schemas["AssignmentCreateRequest"]) => Promise<unknown> }) {
+  const path = { params: { path: { organization_id: mission.organization_id } } };
+  const options = useQuery(
+    async () => ({
+      teams: (await unwrap(api.GET("/api/v1/organizations/{organization_id}/teams", path))).results,
+      members: (await unwrap(api.GET("/api/v1/organizations/{organization_id}/members", path))).results,
+    }),
+    [mission.organization_id],
+  );
+  const [target, setTarget] = useState("");
+  const [lead, setLead] = useState(false);
+  if (!options.data) return null;
+  return (
+    <form
+      className="stack"
+      style={{ marginTop: "1rem" }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const [kind, id] = target.split(":");
+        if (!id) return;
+        void onAdd({ ...(kind === "team" ? { team_id: id } : { membership_id: id }), is_lead_target: lead }).then(() => {
+          setTarget("");
+          setLead(false);
+        });
+      }}
+    >
+      <Field label={t.missions.addAssignment}>
+        {(props) => (
+          <select {...props} required value={target} onChange={(e) => setTarget(e.target.value)} style={{ maxWidth: "24rem" }}>
+            <option value="">{t.missions.choose}</option>
+            <optgroup label={t.missions.teams}>
+              {options.data!.teams.map((team) => (
+                <option key={team.id} value={`team:${team.id}`}>
+                  {team.name}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label={t.missions.people}>
+              {options.data!.members.map((m) => (
+                <option key={m.id} value={`member:${m.id}`}>
+                  {m.user.full_name}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        )}
+      </Field>
+      <label className="check">
+        <input type="checkbox" checked={lead} onChange={(e) => setLead(e.target.checked)} />
+        {t.missions.asLead}
+      </label>
+      <div>
+        <button type="submit" className="button button-secondary">
+          {t.common.add}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function MissionForm({ mission, onClose, onSaved }: { mission: Mission; onClose: () => void; onSaved: (failure?: string) => void }) {
+  const [form, setForm] = useState({
+    title: mission.title,
+    brief: mission.brief ?? "",
+    location: mission.location ?? "",
+    deliverables: mission.deliverables ?? "",
+    due: mission.due_at ? isoToLocal(mission.due_at) : "",
+    priority: mission.priority ?? "normal",
+  });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (name: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setForm({ ...form, [name]: event.target.value });
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await unwrap(
+        api.PATCH("/api/v1/missions/{mission_id}", {
+          params: { path: { mission_id: mission.id } },
+          body: {
+            title: form.title,
+            brief: form.brief,
+            location: form.location,
+            deliverables: form.deliverables,
+            priority: form.priority as Schemas["PriorityEnum"],
+            due_at: form.due ? localToIso(form.due) : null,
+            version: mission.version ?? 1,
+          },
+        }),
+      );
+      onSaved();
+    } catch (cause) {
+      if ((cause as { code?: string }).code === "VERSION_CONFLICT") return onSaved(errorText(cause));
+      setError(errorText(cause));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card stack" onSubmit={submit} aria-label={t.missions.editTitle}>
+      <h2>{t.missions.editTitle}</h2>
+      {mission.state === "confirmed" || mission.state === "in_progress" ? <Alert kind="warning">{t.missions.editWarning}</Alert> : null}
+      <Alert>{error}</Alert>
+      <Field label={t.missions.formTitle}>{(props) => <input {...props} type="text" required maxLength={200} value={form.title} onChange={set("title")} />}</Field>
+      <Field label={t.missions.brief}>{(props) => <textarea {...props} required value={form.brief} onChange={set("brief")} />}</Field>
+      <div className="grid-2">
+        <Field label={t.missions.due} optional>
+          {(props) => <input {...props} type="datetime-local" value={form.due} onChange={set("due")} />}
+        </Field>
+        <Field label={t.missions.priority}>
+          {(props) => (
+            <select {...props} value={form.priority} onChange={set("priority")}>
+              {Object.entries(t.priority).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+      <Field label={t.missions.location} optional>
+        {(props) => <input {...props} type="text" value={form.location} onChange={set("location")} />}
+      </Field>
+      <Field label={t.missions.deliverables} optional>
+        {(props) => <textarea {...props} value={form.deliverables} onChange={set("deliverables")} />}
+      </Field>
+      <div className="row">
+        <button type="submit" className="button" disabled={busy}>
+          {t.common.save}
+        </button>
+        <button type="button" className="button button-secondary" onClick={onClose}>
+          {t.common.cancel}
+        </button>
+      </div>
+    </form>
   );
 }

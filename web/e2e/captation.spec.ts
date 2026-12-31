@@ -161,3 +161,83 @@ test("un collaborateur n'a pas l'assistant, et une page inconnue le dit claireme
   await page.goto("/today");
   await expect(page).toHaveURL(/\/auth\?next/);
 });
+
+test("le dirigeant gère l'organisation, puis modifie une mission et un événement", async ({ page }) => {
+  page.on("dialog", (dialog) => void dialog.accept());
+  await login(page, "dirigeant@demo.test");
+
+  // Organisation : équipe, membre, responsable, rôle, droit délégué, contact, plafond de l'assistant.
+  await page.getByRole("link", { name: "Organisation" }).click();
+  await page.getByLabel("Nom de l'équipe").fill("Montage");
+  await page.getByRole("button", { name: "Créer" }).click();
+  await page.getByLabel("Ajouter un membre à Montage").selectOption({ label: "Charlie Collab" });
+  const teams = page.getByRole("region", { name: "Équipes" });
+  await teams.getByRole("button", { name: "Ajouter" }).last().click();
+  const charlie = teams.getByRole("listitem").filter({ hasText: /^Charlie Collab/ });
+  await charlie.getByRole("button", { name: "Nommer responsable" }).click();
+  await expect(charlie.getByText("responsable", { exact: true })).toBeVisible();
+
+  const members = page.getByRole("region", { name: "Membres" });
+  const row = members.getByRole("row", { name: /Charlie Collab/ });
+  await row.getByLabel("Créer des missions").click(); // la case ne se coche qu'à la réponse du serveur
+  await expect(members.getByText("Enregistré.")).toBeVisible();
+  await expect(row.getByLabel("Créer des missions")).toBeChecked();
+  await row.getByLabel("Rôle de Charlie Collab").selectOption({ label: "Responsable d'équipe" });
+  await expect(members.getByText("Rôle modifié.")).toBeVisible();
+  await expect(row.getByLabel("Inviter des membres")).toBeVisible(); // les droits proposés suivent le rôle
+  // Ni son propre rôle ni celui d'un autre dirigeant ne se modifient ici.
+  await expect(members.getByRole("row", { name: /Dominique Dirigeant/ }).getByRole("combobox")).toHaveCount(0);
+
+  await page.getByLabel("Nom", { exact: true }).fill("Régie de la salle");
+  await page.getByRole("button", { name: "Ajouter le contact" }).click();
+  await expect(page.getByRole("region", { name: "Contacts externes" }).getByText("Régie de la salle")).toBeVisible();
+  await page.getByLabel("Autonomie maximale de l'assistant").selectOption("2");
+  await expect(page.getByRole("region", { name: "Assistant" }).getByText("Enregistré.")).toBeVisible();
+  await expectAccessible(page);
+
+  // Mission : modification, puis sollicitation d'une autre personne et retrait.
+  await page.getByRole("link", { name: "Missions" }).click();
+  await page.getByRole("link", { name: "Captation de l'assemblée" }).click();
+  await page.getByRole("button", { name: "Modifier" }).click();
+  await page.getByLabel(/^Lieu/).fill("Namur, salle des fêtes");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Mission modifiée.")).toBeVisible();
+  await expect(page.getByText("Namur, salle des fêtes").first()).toBeVisible();
+  await page.getByLabel("Solliciter quelqu'un d'autre").selectOption({ label: "Sam Cadreur" });
+  const asked = page.getByRole("region", { name: "Personnes et équipes sollicitées" });
+  await asked.getByRole("button", { name: "Ajouter" }).click();
+  const sam = asked.getByRole("listitem").filter({ hasText: "Sam Cadreur" });
+  await expect(sam.getByText("Sans réponse")).toBeVisible();
+  await sam.getByRole("button", { name: "Retirer" }).click();
+  await expect(sam).toHaveCount(0);
+
+  // Agenda : création avec rappel, suppression et remise du rappel, modification.
+  const start = new Date(Date.now() + 10 * 86_400_000);
+  const dayOf = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(start);
+  await page.getByRole("link", { name: "Agenda" }).click();
+  await page.getByRole("button", { name: "Nouvel événement" }).click();
+  await page.getByLabel("Titre").fill("Point d'équipe");
+  await page.getByLabel("Début").fill(`${dayOf}T10:00`);
+  await page.getByLabel("Fin").fill(`${dayOf}T11:00`);
+  await page.getByLabel("Me le rappeler la veille à 18h").check();
+  await page.getByRole("button", { name: "Créer" }).click();
+  await expect(page.getByText("Événement créé.")).toBeVisible();
+  await page.getByRole("button", { name: "Jour", exact: true }).click();
+  for (let i = 0; i < 10; i++) await page.getByRole("button", { name: "Période suivante" }).click();
+  const event = page.getByRole("listitem").filter({ hasText: "Point d'équipe" });
+  await expect(event.getByText(/Rappel le .* à 18h/)).toBeVisible();
+  await event.getByRole("button", { name: "Supprimer le rappel" }).click();
+  await expect(event.getByText(/Rappel le/)).toHaveCount(0);
+  await event.getByRole("button", { name: "Me le rappeler la veille" }).click();
+  await expect(event.getByText(/Rappel le .* à 18h/)).toBeVisible();
+  await event.getByRole("button", { name: "Modifier" }).click();
+  await page.getByLabel(/^Lieu/).fill("Liège");
+  await page.getByLabel("Fin").fill(`${dayOf}T12:00`);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Événement modifié.")).toBeVisible();
+  await expect(event).toContainText("10h – 12h");
+  await expect(event).toContainText("Liège");
+  await expect(event.getByText(/Rappel le .* à 18h/)).toBeVisible(); // le rappel suit l'événement
+  await expectAccessible(page);
+});

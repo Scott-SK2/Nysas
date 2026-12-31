@@ -13,7 +13,7 @@ La référence est le cahier des charges développeurs v1.0 ; les numéros entre
 | S3 | Assistant texte, outils, politique, approbations, groupes d'actions | Fait avec un fournisseur factice. Reste à brancher un vrai fournisseur et à mesurer le jeu de 100 commandes. |
 | S4 | Dictée, push, préférences, plages silencieuses | À faire (l'outbox et les rappels existent). |
 | S5 | Export, suppression de compte, durcissement, tests de bout en bout | Bout en bout web fait. Le reste est à faire. |
-| Web | Les dix écrans du chapitre 10 | Fait, sauf fichiers, dictée, export, suppression et préférences de notification. Gestion des membres limitée aux invitations. |
+| Web | Les dix écrans du chapitre 10 | Fait pour tout ce que l'API propose. Restent fichiers, dictée, export, suppression de compte et préférences de notification, qui attendent leur lot côté API. |
 | Mobile | Expo | À faire. |
 | Web, mobile | Next.js, Expo, client d'API généré | À faire. |
 
