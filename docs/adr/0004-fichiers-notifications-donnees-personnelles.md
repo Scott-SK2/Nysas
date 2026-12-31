@@ -54,3 +54,13 @@ ajout ; à valider.
 14. **Conservation** : conversations 12 mois, journal 12 mois, invitations expirées 90 jours, dépôts jamais
     confirmés 1 jour. Le journal est en ajout seul, sauf cette purge.
 15. `consent_record` existe en base mais aucun écran ne recueille encore de consentement.
+
+## Web
+
+16. Le navigateur envoie le fichier directement à l'URL signée. Avec R2, le bucket doit donc autoriser en CORS
+    l'origine du site pour `PUT` avec les en-têtes `Content-Type` et `Content-Length` ; à régler au déploiement.
+17. La dictée utilise l'enregistreur du navigateur (webm, ou mp4 sur Safari), s'arrête seule à 60 secondes, et
+    ajoute le texte au champ de saisie sans rien envoyer. Le bouton n'apparaît pas si le navigateur n'a pas
+    d'enregistreur.
+18. `DELETE /me` porte le mot de passe dans son corps. Le générateur de contrat n'en décrit pas pour DELETE : il
+    est ajouté par `common/openapi.py`.

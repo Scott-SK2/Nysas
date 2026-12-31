@@ -13,7 +13,7 @@ La référence est le cahier des charges développeurs v1.0 ; les numéros entre
 | S3 | Assistant texte, outils, politique, approbations, groupes d'actions | Fait avec un fournisseur factice. Reste à brancher un vrai fournisseur et à mesurer le jeu de 100 commandes. |
 | S4 | Dictée, push, préférences, plages silencieuses | Fait côté serveur, avec des faux fournisseurs. Restent à choisir un fournisseur de transcription et à essayer Expo Push avec l'application mobile. |
 | S5 | Export, suppression de compte, durcissement, tests de bout en bout | Export, clôture et effacement du compte, conservation, bout en bout web : faits. Durcissement et test d'intrusion à faire. |
-| Web | Les dix écrans du chapitre 10 | Fait pour tout ce que l'API propose. Restent fichiers, dictée, export, suppression de compte et préférences de notification, qui attendent leur lot côté API. |
+| Web | Les dix écrans du chapitre 10 | Fait, y compris fichiers d'une mission, dictée, préférences de notification, export et suppression de compte. Restent : participants d'un événement existant, journal d'audit, fichiers d'un événement ou d'un commentaire. |
 | Mobile | Expo | À faire. |
 | Web, mobile | Next.js, Expo, client d'API généré | À faire. |
 

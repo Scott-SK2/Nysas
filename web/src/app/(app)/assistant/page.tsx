@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { api, ApiError, type Schemas, unwrap } from "@/api/client";
+import { Dictation } from "@/components/Dictation";
 import { Alert, errorText, Failure } from "@/components/states";
 import { Badge, Field, PageTitle } from "@/components/ui";
 import { t } from "@/i18n";
@@ -181,10 +182,18 @@ export default function AssistantPage() {
             />
           )}
         </Field>
-        <div>
+        <div className="row">
           <button type="submit" className="button" disabled={busy || !text.trim()}>
             {t.assistant.send}
           </button>
+          <Dictation
+            organizationId={membership.organization_id}
+            disabled={busy}
+            onText={(dictated) => {
+              setText((previous) => (previous.trim() ? `${previous.trim()} ${dictated}` : dictated).slice(0, 2000));
+              input.current?.focus();
+            }}
+          />
         </div>
       </form>
     </>

@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { api, type Schemas, unwrap } from "@/api/client";
+import { MissionFiles } from "@/components/MissionFiles";
 import { MissionBadges } from "@/components/MissionLine";
 import { Alert, Empty, errorText, Resource } from "@/components/states";
 import { Badge, Field, PageTitle, Section } from "@/components/ui";
@@ -311,6 +312,8 @@ export default function MissionPage() {
                 </div>
               </form>
             </Section>
+
+            <MissionFiles missionId={id} />
 
             <Section title={t.missions.history}>
               <Resource query={history}>

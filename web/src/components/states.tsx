@@ -53,6 +53,8 @@ export function errorText(error: unknown): string {
   const failure = error as ApiError;
   if (failure?.code === "VALIDATION_ERROR") {
     const details = Object.values(failure.fields ?? {}).flat().filter((x) => typeof x === "string");
+    // Sans détail par champ, le message du serveur dit précisément ce qui est refusé.
+    if (details.length === 0) return failure.message || t.errors.VALIDATION_ERROR!;
     return [t.errors.VALIDATION_ERROR, ...details].join(" ");
   }
   if (failure?.status === 403 || failure?.code === "INVALID_TRANSITION") return failure.message || t.errors[failure.code] || t.errors.ERROR!;

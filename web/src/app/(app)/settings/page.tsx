@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 import { api, type Schemas, unwrap } from "@/api/client";
 import { MfaSetup } from "@/components/MfaSetup";
+import { NotificationPreferences } from "@/components/settings/NotificationPreferences";
+import { PrivacySettings } from "@/components/settings/PrivacySettings";
 import { Alert, errorText, Resource } from "@/components/states";
 import { Field, PageTitle, Section } from "@/components/ui";
 import { t } from "@/i18n";
@@ -77,7 +79,8 @@ export default function SettingsPage() {
         )}
       </Section>
       {membership?.can_use_assistant ? <AssistantSettings organizationId={membership.organization_id} /> : null}
-      <p className="muted">{t.settings.later}</p>
+      <NotificationPreferences />
+      <PrivacySettings />
     </>
   );
 }

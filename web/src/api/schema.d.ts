@@ -117,6 +117,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/transcriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assistant_transcription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -293,6 +309,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["devices_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["devices_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events": {
         parameters: {
             query?: never;
@@ -341,6 +389,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{event_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events_files"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{event_id}/responses": {
         parameters: {
             query?: never;
@@ -351,6 +415,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["events_respond"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["files_reserve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["files_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{file_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["files_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/{file_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["files_download"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -399,10 +527,60 @@ export interface paths {
         get: operations["me_retrieve"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** @description Clôt le compte tout de suite ; les données personnelles sont effacées 30 jours plus tard. */
+        delete: operations["me_delete"];
         options?: never;
         head?: never;
         patch: operations["me_update"];
+        trace?: never;
+    };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["me_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/export/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accès par le jeton reçu par e-mail, sans session : un compte clôturé doit pouvoir retirer son export. */
+        post: operations["me_export_download"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preferences_retrieve"];
+        put: operations["preferences_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/memberships/{membership_id}": {
@@ -495,6 +673,22 @@ export interface paths {
         get: operations["comments_list"];
         put?: never;
         post: operations["comments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/missions/{mission_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["missions_files"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -805,6 +999,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenants/{tenant_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tenants_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenants/{tenant_id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["tenants_transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/today": {
         parameters: {
             query?: never;
@@ -993,6 +1219,29 @@ export interface components {
         CapabilitiesUpdateRequest: {
             capabilities: string[];
         };
+        /**
+         * @description * `assignments` - assignments
+         *     * `missions` - missions
+         *     * `events` - events
+         *     * `reminders` - reminders
+         *     * `system` - system
+         * @enum {string}
+         */
+        CategoryEnum: "assignments" | "missions" | "events" | "reminders" | "system";
+        CategoryPreference: {
+            category: components["schemas"]["CategoryEnum"];
+            channels: components["schemas"]["ChannelsEnum"][];
+        };
+        CategoryPreferenceRequest: {
+            category: components["schemas"]["CategoryEnum"];
+            channels: components["schemas"]["ChannelsEnum"][];
+        };
+        /**
+         * @description * `push` - push
+         *     * `email` - email
+         * @enum {string}
+         */
+        ChannelsEnum: "push" | "email";
         Comment: {
             /** Format: uuid */
             readonly id: string;
@@ -1078,6 +1327,29 @@ export interface components {
             previous: string | null;
             results: components["schemas"]["Conversation"][];
         };
+        DataRequest: {
+            /** Format: uuid */
+            readonly id: string;
+            type: components["schemas"]["DataTypeEnum"];
+            status?: components["schemas"]["DataStatusEnum"];
+            /** Format: date-time */
+            due_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `pending` - Pending
+         *     * `done` - Done
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        DataStatusEnum: "pending" | "done" | "failed";
+        /**
+         * @description * `export` - Export
+         *     * `erasure` - Erasure
+         * @enum {string}
+         */
+        DataTypeEnum: "export" | "erasure";
         /**
          * @description * `approve` - approve
          *     * `reject` - reject
@@ -1087,6 +1359,18 @@ export interface components {
         DecisionInputRequest: {
             decision: components["schemas"]["DecisionEnum"];
             args_hash: string;
+        };
+        Device: {
+            /** Format: uuid */
+            readonly id: string;
+            platform: components["schemas"]["PlatformEnum"];
+            readonly active: boolean;
+            /** Format: date-time */
+            readonly last_seen_at: string;
+        };
+        DeviceRequest: {
+            platform: components["schemas"]["PlatformEnum"];
+            token: string;
         };
         Event: {
             /** Format: uuid */
@@ -1161,6 +1445,57 @@ export interface components {
             visibility?: components["schemas"]["VisibilityEnum"];
             participants?: components["schemas"]["ParticipantInputRequest"][];
         };
+        ExportDownload: {
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        File: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            mime: string;
+            /** Format: int64 */
+            size: number;
+            scan_status?: components["schemas"]["ScanStatusEnum"];
+            readonly uploaded: boolean;
+            /** Format: uuid */
+            readonly uploader_id: string;
+            readonly uploader_name: string;
+            /** Format: uuid */
+            readonly mission_id: string | null;
+            /** Format: uuid */
+            readonly event_id: string | null;
+            /** Format: uuid */
+            readonly comment_id: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        FileDownload: {
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        FilePage: {
+            next: string | null;
+            previous: string | null;
+            results: components["schemas"]["File"][];
+        };
+        FileReservation: {
+            file: components["schemas"]["File"];
+            upload: components["schemas"]["Upload"];
+        };
+        FileReserveInputRequest: {
+            name: string;
+            mime: string;
+            size: number;
+            /** Format: uuid */
+            mission_id?: string;
+            /** Format: uuid */
+            event_id?: string;
+            /** Format: uuid */
+            comment_id?: string;
+        };
         Invitation: {
             /** Format: uuid */
             readonly id: string;
@@ -1213,6 +1548,7 @@ export interface components {
             /** @description Vrai si l'enrôlement MFA conditionne l'accès : rôle concerné, et règle appliquée dans cet environnement. */
             readonly mfa_required: boolean;
             readonly memberships: components["schemas"]["MembershipBrief"][];
+            readonly owned_tenants: components["schemas"]["OwnedTenant"][];
         };
         Membership: {
             /** Format: uuid */
@@ -1394,7 +1730,7 @@ export interface components {
             /** Format: uuid */
             tenant_id?: string;
             name: string;
-            type?: components["schemas"]["TypeEnum"];
+            type?: components["schemas"]["OrganizationTypeEnum"];
             timezone?: string;
             contact?: string;
             status?: components["schemas"]["OrganizationStatusEnum"];
@@ -1411,7 +1747,7 @@ export interface components {
             /** Format: uuid */
             tenant_id?: string;
             name: string;
-            type?: components["schemas"]["TypeEnum"];
+            type?: components["schemas"]["OrganizationTypeEnum"];
             timezone?: string;
             contact?: string;
             status?: components["schemas"]["OrganizationStatusEnum"];
@@ -1423,6 +1759,19 @@ export interface components {
          * @enum {string}
          */
         OrganizationStatusEnum: "active" | "archived";
+        /**
+         * @description * `asbl` - Asbl
+         *     * `company` - Company
+         *     * `project` - Project
+         *     * `other` - Other
+         * @enum {string}
+         */
+        OrganizationTypeEnum: "asbl" | "company" | "project" | "other";
+        OwnedTenant: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         Participant: {
             /** Format: uuid */
             readonly id: string;
@@ -1504,7 +1853,7 @@ export interface components {
             /** Format: uuid */
             tenant_id?: string;
             name?: string;
-            type?: components["schemas"]["TypeEnum"];
+            type?: components["schemas"]["OrganizationTypeEnum"];
             timezone?: string;
             contact?: string;
             status?: components["schemas"]["OrganizationStatusEnum"];
@@ -1581,6 +1930,26 @@ export interface components {
             /** Format: uuid */
             id: string;
             full_name: string;
+        };
+        /**
+         * @description * `ios` - Ios
+         *     * `android` - Android
+         * @enum {string}
+         */
+        PlatformEnum: "ios" | "android";
+        Preferences: {
+            /** Format: time */
+            quiet_start?: string | null;
+            /** Format: time */
+            quiet_end?: string | null;
+            categories?: components["schemas"]["CategoryPreference"][];
+        };
+        PreferencesRequest: {
+            /** Format: time */
+            quiet_start?: string | null;
+            /** Format: time */
+            quiet_end?: string | null;
+            categories?: components["schemas"]["CategoryPreferenceRequest"][];
         };
         /**
          * @description * `low` - Low
@@ -1708,6 +2077,13 @@ export interface components {
             tool: string;
             auto_execute?: boolean;
         };
+        /**
+         * @description * `pending` - Pending
+         *     * `clean` - Clean
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        ScanStatusEnum: "pending" | "clean" | "rejected";
         Slot: {
             /** Format: date-time */
             start_at: string;
@@ -1774,6 +2150,18 @@ export interface components {
             name: string;
             is_partner?: boolean;
         };
+        Tenant: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            status?: string;
+            /** Format: uuid */
+            readonly owner_id: string;
+        };
+        TenantTransferInputRequest: {
+            /** Format: uuid */
+            membership_id: string;
+        };
         Today: {
             /** Format: date */
             date: string;
@@ -1797,19 +2185,32 @@ export interface components {
              */
             use_cookies: boolean;
         };
+        Transcription: {
+            text: string;
+            /** Format: double */
+            duration_seconds: number;
+        };
+        TranscriptionInputRequest: {
+            /** Format: uuid */
+            organization_id: string;
+            /**
+             * Format: binary
+             * @description m4a ou webm, 60 secondes au plus.
+             */
+            audio: string;
+        };
         TransitionInputRequest: {
             to: components["schemas"]["MissionStateEnum"];
             reason?: string | null;
             version: number;
         };
-        /**
-         * @description * `asbl` - Asbl
-         *     * `company` - Company
-         *     * `project` - Project
-         *     * `other` - Other
-         * @enum {string}
-         */
-        TypeEnum: "asbl" | "company" | "project" | "other";
+        Upload: {
+            url: string;
+            method: string;
+            headers: {
+                [key: string]: string;
+            };
+        };
         UserBrief: {
             /** Format: uuid */
             id: string;
@@ -1831,6 +2232,9 @@ export interface components {
          * @enum {string}
          */
         VisibilityEnum: "private" | "organization" | "participants";
+        AccountDeletionRequest: {
+            password: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2011,6 +2415,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    assistant_transcription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["TranscriptionInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transcription"];
                 };
             };
         };
@@ -2310,6 +2737,49 @@ export interface operations {
             };
         };
     };
+    devices_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"];
+                };
+            };
+        };
+    };
+    devices_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     events_list: {
         parameters: {
             query?: {
@@ -2427,6 +2897,27 @@ export interface operations {
             };
         };
     };
+    events_files: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePage"];
+                };
+            };
+        };
+    };
     events_respond: {
         parameters: {
             query?: never;
@@ -2448,6 +2939,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Participant"];
+                };
+            };
+        };
+    };
+    files_reserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileReserveInputRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileReservation"];
+                };
+            };
+        };
+    };
+    files_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    files_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["File"];
+                };
+            };
+        };
+    };
+    files_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDownload"];
                 };
             };
         };
@@ -2516,6 +3092,28 @@ export interface operations {
             };
         };
     };
+    me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     me_update: {
         parameters: {
             query?: never;
@@ -2535,6 +3133,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    me_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataRequest"];
+                };
+            };
+        };
+    };
+    me_export_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportDownload"];
+                };
+            };
+        };
+    };
+    preferences_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+        };
+    };
+    preferences_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PreferencesRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
                 };
             };
         };
@@ -2773,6 +3453,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Comment"];
+                };
+            };
+        };
+    };
+    missions_files: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilePage"];
                 };
             };
         };
@@ -3430,6 +4131,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    tenants_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tenant"];
+                };
+            };
+        };
+    };
+    tenants_transfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantTransferInputRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tenant"];
+                };
             };
         };
     };

@@ -818,6 +818,12 @@ paths:
       responses:
         '204':
           description: No response body
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
   /api/v1/me/export:
     post:
       operationId: me_export
@@ -4758,6 +4764,14 @@ components:
         * `private` - Private
         * `organization` - Organization
         * `participants` - Participants
+    AccountDeletionRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - password
   securitySchemes:
     cookieAuth:
       type: apiKey

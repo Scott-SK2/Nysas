@@ -18,7 +18,11 @@ export default defineConfig({
     locale: "fr-BE",
     timezoneId: "Europe/Brussels",
     trace: "off",
-    launchOptions: existsSync(localChromium) ? { executablePath: localChromium } : {},
+    launchOptions: {
+      ...(existsSync(localChromium) ? { executablePath: localChromium } : {}),
+      // Micro factice pour la dictée : aucun vrai périphérique, aucune demande d'autorisation.
+      args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+    },
   },
   webServer: [
     { command: "bash e2e/api-server.sh", url: `${api}/healthz`, reuseExistingServer: false, timeout: 120_000 },

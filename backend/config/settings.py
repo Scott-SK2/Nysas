@@ -105,6 +105,10 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": "/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "common.openapi.account_deletion_body",
+    ],
     "ENUM_NAME_OVERRIDES": {
         "RoleEnum": "apps.organizations.models.Role",
         "MissionStateEnum": "apps.missions.models.State",
@@ -147,7 +151,7 @@ if EMAIL_PROVIDER == "smtp":
 
 # Celery
 CELERY_BROKER_URL = REDIS_URL
-CELERY_TASK_ALWAYS_EAGER = APP_ENV == "test"
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=APP_ENV == "test")
 CELERY_TIMEZONE = "UTC"
 CELERY_TASK_ACKS_LATE = True
 CELERY_BEAT_SCHEDULE = {

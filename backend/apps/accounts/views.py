@@ -205,11 +205,7 @@ class MeView(APIView):
         user = services.update_profile(request.user, data.validated_data)
         return Response(MeSerializer(user).data)
 
-    @extend_schema(
-        request=inline_serializer("AccountDeletion", {"password": serializers.CharField()}),
-        responses={204: None},
-        operation_id="me_delete",
-    )
+    @extend_schema(request=None, responses={204: None}, operation_id="me_delete")  # corps : common.openapi
     def delete(self, request):
         """Clôt le compte tout de suite ; les données personnelles sont effacées 30 jours plus tard."""
         from apps.privacy import services as privacy
