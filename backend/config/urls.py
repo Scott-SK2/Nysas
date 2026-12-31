@@ -1,11 +1,5 @@
-from django.http import JsonResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
-
-
-def health(request):
-    return JsonResponse({"status": "ok"})
-
 
 api = [
     path("", include("apps.accounts.urls")),
@@ -21,7 +15,6 @@ api = [
 ]
 
 urlpatterns = [
-    path("healthz", health),
     path("api/v1/", include(api)),
 ]
 

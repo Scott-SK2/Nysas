@@ -1,0 +1,118 @@
+# Environnement de staging sur Render (cahier 3.1 et 12.1) : API, worker, Beat, PostgreSQL et Redis, région UE.
+# Données fictives uniquement. Mode d'emploi : docs/exploitation/staging.md.
+# Déploiement automatique à chaque commit de `main` dont l'intégration continue est verte.
+
+envVarGroups:
+  - name: nysas-staging
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # Adresse du site web (Vercel) : origine autorisée et base des liens envoyés par e-mail.
+      - key: WEB_ORIGIN
+        sync: false
+      - key: MFA_ENFORCED
+        value: "true"
+      # Faux assistant et fausse transcription, à règles fixes, tant qu'aucun fournisseur n'est branché.
+      - key: LLM_PROVIDER
+        value: demo
+      - key: STT_PROVIDER
+        value: demo
+      # Fichiers : bucket R2 propre au staging. Faux antivirus (ne reconnaît que le fichier de test EICAR).
+      - key: FILE_STORAGE
+        value: r2
+      - key: FILE_SCANNER
+        value: signature
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      # E-mail : « console » écrit les messages dans les journaux du service. Passer à smtp avec un fournisseur.
+      - key: EMAIL_PROVIDER
+        value: console
+      - key: EMAIL_FROM
+        value: NYSAS staging <no-reply@example.org>
+      - key: PUSH_PROVIDER
+        value: expo
+      - key: EXPO_ACCESS_TOKEN
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+databases:
+  - name: nysas-staging-db
+    databaseName: nysas
+    user: nysas
+    region: frankfurt
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+    ipAllowList: [] # accès par le réseau privé de Render uniquement
+
+services:
+  - type: keyvalue
+    name: nysas-staging-redis
+    region: frankfurt
+    plan: starter
+    maxmemoryPolicy: noeviction # file Celery : ne jamais évincer de tâches
+    ipAllowList: []
+
+  - type: web
+    name: nysas-staging-api
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # Migrations avant la bascule ; elles restent compatibles avec la version précédente (12.1).
+    preDeployCommand: python manage.py migrate --noinput
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [backend/**, render.yaml]
+    envVars: &backend-env
+      - fromGroup: nysas-staging
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nysas-staging-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: nysas-staging-redis
+          property: connectionString
+
+  - type: worker
+    name: nysas-staging-worker
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: celery -A config worker --loglevel=info --concurrency=2
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [backend/**, render.yaml]
+    envVars: *backend-env
+
+  # Beat tourne en un seul exemplaire (cahier 3.1) : ne jamais augmenter numInstances.
+  - type: worker
+    name: nysas-staging-beat
+    runtime: docker
+    region: frankfurt
+    plan: starter
+    branch: main
+    numInstances: 1
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [backend/**, render.yaml]
+    envVars: *backend-env

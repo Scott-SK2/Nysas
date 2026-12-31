@@ -21,6 +21,9 @@ else:
     SECRET_KEY = env("DJANGO_SECRET_KEY")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+# Render donne à chaque service web son nom d'hôte public : inutile de le recopier à la main.
+if env("RENDER_EXTERNAL_HOSTNAME", default=""):
+    ALLOWED_HOSTS.append(env("RENDER_EXTERNAL_HOSTNAME"))
 WEB_ORIGIN = env("WEB_ORIGIN", default="http://localhost:3000")
 
 INSTALLED_APPS = [
@@ -46,6 +49,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "common.middleware.HealthMiddleware",
     "common.middleware.CorrelationIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -57,6 +61,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = []
 
 DATABASES = {"default": env.db("DATABASE_URL", default="postgres://nysas:nysas@localhost:5432/nysas")}
+if APP_ENV in ("staging", "production"):
+    DATABASES["default"]["CONN_MAX_AGE"] = 60
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
@@ -227,6 +234,22 @@ LLM_OUTPUT_PRICE = env.float("LLM_OUTPUT_PRICE", default=0.0)
 STT_PROVIDER = env("STT_PROVIDER", default="")
 STT_API_KEY = env("STT_API_KEY", default="")
 STT_PRICE_PER_MINUTE = env.float("STT_PRICE_PER_MINUTE", default=0.0)
+
+# Erreurs et alertes (12.1). Ni corps de requête, ni variables locales, ni identité : pas de contenu de
+# message ni de donnée personnelle chez le fournisseur.
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN and APP_ENV != "test":
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=APP_ENV,
+        release=env("RENDER_GIT_COMMIT", default="") or None,
+        send_default_pii=False,
+        max_request_body_size="never",
+        include_local_variables=False,
+        traces_sample_rate=0.0,
+    )
 
 LOGGING = {
     "version": 1,

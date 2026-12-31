@@ -7,7 +7,7 @@ La référence est le cahier des charges développeurs v1.0 ; les numéros entre
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| S0 | Dépôt, CI, environnement local, schéma, contrat OpenAPI | Fait. Staging à faire. |
+| S0 | Dépôt, CI, environnement local, schéma, contrat OpenAPI | Fait. Staging décrit et essayé en local (image, blueprint Render) ; mise en ligne à faire dans les consoles Render, Vercel et Cloudflare. |
 | S1 | Comptes, MFA, organisations, invitations, équipes, permissions, audit, e-mails | Fait. |
 | S2 | Agenda, missions, affectations, états, commentaires, sous-tâches | Fait. Pièces jointes : stockage local en développement ; R2 et ClamAV restent à essayer sur de vrais services. |
 | S3 | Assistant texte, outils, politique, approbations, groupes d'actions | Fait avec un fournisseur factice. Reste à brancher un vrai fournisseur et à mesurer le jeu de 100 commandes. |
@@ -101,6 +101,16 @@ fonctionne, sans notifications sur le téléphone.
 
 Tests de bout en bout : `npx playwright test` dans `mobile/` exporte l'application pour navigateur et joue le
 scénario captation en taille téléphone contre l'API. Cela ne remplace pas un essai sur iOS et Android.
+
+## Staging
+
+`render.yaml` décrit l'API, le worker, Beat, PostgreSQL et Redis sur Render (région UE) ; le web va sur Vercel,
+l'application mobile passe par EAS (`mobile/eas.json`). La marche à suivre, ce qui reste simulé et le retour
+arrière sont dans [docs/exploitation/staging.md](docs/exploitation/staging.md).
+
+```bash
+python scripts/smoke.py https://<adresse de l'API>     # sondes, contrat, puis parcours connecté si SMOKE_EMAIL est défini
+```
 
 ## Vérifier
 

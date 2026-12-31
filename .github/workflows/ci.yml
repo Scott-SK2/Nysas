@@ -108,6 +108,57 @@ jobs:
         run: npx playwright test
         working-directory: mobile
 
+  # Image de production : construite, puis API, worker et Beat démarrés comme sur Render (APP_ENV=staging).
+  image:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: nysas
+          POSTGRES_PASSWORD: nysas
+          POSTGRES_DB: nysas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nysas" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blueprint Render conforme au schéma officiel
+        run: pipx run check-jsonschema --schemafile https://render.com/schema/render.yaml.json render.yaml
+      - run: docker build -t nysas-api backend
+      - name: Démarrage en mode staging et appel de bout en bout
+        env:
+          SMOKE_EMAIL: collab@demo.test
+          SMOKE_PASSWORD: Essai-CI-jetable-2027!
+        run: |
+          cat > ci.env <<'ENV'
+          APP_ENV=staging
+          DJANGO_SECRET_KEY=valeur-jetable-de-ci-0123456789abcdefghijklmnopqrstuvwxyz
+          DATABASE_URL=postgres://nysas:nysas@127.0.0.1:5432/nysas
+          REDIS_URL=redis://127.0.0.1:6379/0
+          RENDER_EXTERNAL_HOSTNAME=127.0.0.1
+          WEB_ORIGIN=https://web.example.org
+          LLM_PROVIDER=demo
+          STT_PROVIDER=demo
+          PORT=10000
+          ENV
+          run="docker run --network host --env-file ci.env"
+          $run --rm nysas-api python manage.py migrate --noinput
+          $run --rm nysas-api python manage.py seed_demo --password "$SMOKE_PASSWORD"
+          $run -d --name api nysas-api
+          $run -d --name worker nysas-api celery -A config worker --loglevel=info --concurrency=2
+          $run -d --name beat nysas-api celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
+          sleep 20
+          python3 scripts/smoke.py http://127.0.0.1:10000 --header "X-Forwarded-Proto: https"
+          for name in api worker beat; do
+            [ "$(docker inspect -f '{{.State.Running}}' $name)" = "true" ] || { docker logs $name; exit 1; }
+          done
+          docker logs beat 2>&1 | grep -q "Sending due task"
+          docker logs worker 2>&1 | grep -q "succeeded"
+
   mobile:
     runs-on: ubuntu-latest
     defaults:

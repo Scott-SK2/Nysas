@@ -15,8 +15,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        if settings.APP_ENV not in ("local", "test"):
-            raise CommandError("Données fictives : réservé aux environnements local et test.")
+        if settings.APP_ENV == "production":
+            raise CommandError("Données fictives : jamais en production.")
         if User.objects.filter(email="dirigeant@demo.test").exists():
             raise CommandError("Le jeu de données existe déjà.")
 

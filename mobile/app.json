@@ -40,7 +40,8 @@
           "microphonePermission": "Le micro sert à dicter une demande à l'assistant. L'enregistrement n'est pas conservé."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-asset"
     ],
     "scheme": "nysas",
     "experiments": {
