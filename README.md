@@ -14,8 +14,7 @@ La référence est le cahier des charges développeurs v1.0 ; les numéros entre
 | S4 | Dictée, push, préférences, plages silencieuses | Fait côté serveur, avec des faux fournisseurs. Restent à choisir un fournisseur de transcription et à essayer Expo Push avec l'application mobile. |
 | S5 | Export, suppression de compte, durcissement, tests de bout en bout | Export, clôture et effacement du compte, conservation, bout en bout web : faits. Durcissement et test d'intrusion à faire. |
 | Web | Les dix écrans du chapitre 10 | Fait, y compris fichiers d'une mission, dictée, préférences de notification, export et suppression de compte. Restent : participants d'un événement existant, journal d'audit, fichiers d'un événement ou d'un commentaire. |
-| Mobile | Expo | À faire. |
-| Web, mobile | Next.js, Expo, client d'API généré | À faire. |
+| Mobile | Expo (SDK 58), iOS et Android | Écrans faits et testés dans un navigateur en taille téléphone. Jamais lancée sur un vrai téléphone : reste l'essai sur appareil, le projet EAS (push) et la distribution de test. |
 
 Le scénario de référence (2.1) fonctionne de bout en bout par l'API, sans IA
 (`backend/tests/test_scenario_captation.py`) et avec IA (`backend/tests/test_assistant.py`).
@@ -82,6 +81,26 @@ fixes, qui ne comprend que des phrases proches du scénario de référence. Il e
 Tests de bout en bout (Playwright, avec contrôle d'accessibilité axe) : créer une fois la base
 `nysas_e2e`, puis `npx playwright test`. Le script remet cette base à zéro, charge les données fictives,
 compile le web et joue le scénario captation avec et sans IA.
+
+## Application mobile
+
+```bash
+cd mobile
+npm ci
+cp .env.example .env        # EXPO_PUBLIC_API_URL : l'adresse de l'API vue depuis le téléphone
+npx expo start              # puis scanner le QR code avec Expo Go, ou touche i / a pour un simulateur
+```
+
+Sur un téléphone réel, `EXPO_PUBLIC_API_URL` doit être l'adresse de votre ordinateur sur le réseau local, pas
+`localhost`. Le jeton de renouvellement est dans le stockage sécurisé de l'appareil ; le jeton d'accès ne vit
+qu'en mémoire. Les types d'API sont ceux du web (`npm run api:types` les recopie).
+
+Le push demande un projet Expo (`eas init`, qui inscrit `extra.eas.projectId` dans `app.json`), une
+compilation de développement sur Android, et `PUSH_PROVIDER=expo` côté API. Sans cela l'application
+fonctionne, sans notifications sur le téléphone.
+
+Tests de bout en bout : `npx playwright test` dans `mobile/` exporte l'application pour navigateur et joue le
+scénario captation en taille téléphone contre l'API. Cela ne remplace pas un essai sur iOS et Android.
 
 ## Vérifier
 

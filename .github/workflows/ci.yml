@@ -102,3 +102,29 @@ jobs:
       - name: Scénario captation sur le web, avec et sans IA
         run: npx playwright test
         working-directory: web
+      - run: npm ci
+        working-directory: mobile
+      - name: Scénario captation sur l'application mobile (export navigateur, taille téléphone)
+        run: npx playwright test
+        working-directory: mobile
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Types d'API identiques à ceux du web
+        run: diff ../web/src/api/schema.d.ts src/api/schema.d.ts
+      - run: npx expo lint
+      - run: npx tsc --noEmit
+      - name: Compilation des paquets iOS et Android
+        run: npx expo export --platform ios --platform android --output-dir /tmp/nysas-mobile
+      - run: npm audit --omit=dev --audit-level=high
