@@ -528,3 +528,26 @@ def test_every_tool_has_a_valid_schema():
     assert schemas["get_agenda"]["required"] == ["from", "to"]
     assert schemas["create_mission"]["properties"]["target"]["properties"].keys() == {"membership_id", "team_id"}
     assert all(s["additionalProperties"] is False for s in schemas.values())
+
+
+def test_demo_provider_plays_the_reference_scenario_and_is_refused_in_production(world, settings):
+    from apps.assistant.demo import DemoProvider
+    from apps.assistant.llm import UnconfiguredProvider, get_provider
+
+    settings.LLM_PROVIDER = "demo"
+    assert isinstance(get_provider(), DemoProvider)
+    sentence = (
+        "J'ai une conférence le 20 mai 2027 à 14h à Bruxelles. J'aimerais que Scott et son équipe viennent filmer. "
+        "Prévois aussi un rappel la veille."
+    )
+    first = send(world, sentence).json()
+    assert first["status"] == "needs_input" and first["missing"] == ["event.end_at"]
+    second = send(world, "jusqu'à 17h", conversation_id=first["conversation_id"]).json()
+    assert [a["tool"] for a in second["actions"]] == ["create_event", "create_mission", "schedule_reminder"]
+    assert second["actions"][0]["summary"] == "Événement « Conférence » : jeudi 20 mai 2027, de 14h à 17h, Bruxelles."
+    assert decide(world, second).json()["status"] == "executed"
+    assert lead_assignment(Mission.objects.get()).team_id == world.partner.pk
+    listed = send(world, "Quelles sont mes missions ?", conversation_id=first["conversation_id"]).json()
+    assert listed["status"] == "answered" and "Captation" in listed["text"]
+    settings.APP_ENV = "production"
+    assert isinstance(get_provider(), UnconfiguredProvider)

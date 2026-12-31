@@ -1,8 +1,10 @@
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.utils import extend_schema, extend_schema_field, inline_serializer
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.authentication import REFRESH_COOKIE, check_csrf, clear_session_cookies, set_session_cookies
+from common.errors import NotAuthenticated, error_body
 from common.time import validate_timezone
 
 from . import services
@@ -13,6 +15,9 @@ class TokenRequest(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField()
     otp = serializers.CharField(required=False, allow_blank=True)
+    use_cookies = serializers.BooleanField(
+        required=False, default=False, help_text="Web : les jetons sont posés en cookies httpOnly, réponse 204."
+    )
 
 
 class TokenPair(serializers.Serializer):
@@ -21,17 +26,51 @@ class TokenPair(serializers.Serializer):
 
 
 class RefreshRequest(serializers.Serializer):
-    refresh = serializers.CharField()
+    refresh = serializers.CharField(required=False, help_text="Absent : le cookie de session est utilisé.")
+
+
+class MembershipBrief(serializers.Serializer):
+    membership_id = serializers.UUIDField(source="id")
+    organization_id = serializers.UUIDField()
+    organization_name = serializers.CharField(source="organization.name")
+    role = serializers.CharField()
+    capabilities = serializers.SerializerMethodField()
+    can_use_assistant = serializers.SerializerMethodField()
+
+    def get_capabilities(self, obj) -> list[str]:
+        from apps.organizations.access import DELEGABLE, ROLE_CAPABILITIES
+
+        granted = {c.capability for c in obj.capabilities.all()} & DELEGABLE[obj.role]
+        return sorted(ROLE_CAPABILITIES[obj.role] | granted)
+
+    def get_can_use_assistant(self, obj) -> bool:
+        from django.conf import settings
+
+        return obj.role in settings.NYSAS["ASSISTANT_ROLES"]
 
 
 class MeSerializer(serializers.ModelSerializer):
     timezone = serializers.CharField(validators=[validate_timezone])
-    mfa_required = serializers.BooleanField(read_only=True)
+    mfa_required = serializers.SerializerMethodField()
+    memberships = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "locale", "timezone", "mfa_enabled", "mfa_required"]
+        fields = ["id", "email", "full_name", "locale", "timezone", "mfa_enabled", "mfa_required", "memberships"]
         read_only_fields = ["id", "email", "mfa_enabled"]
+
+    def get_mfa_required(self, obj) -> bool:
+        """Vrai si l'enrôlement MFA conditionne l'accès : rôle concerné, et règle appliquée dans cet environnement."""
+        from django.conf import settings
+
+        return settings.NYSAS["MFA_ENFORCED"] and obj.mfa_required
+
+    @extend_schema_field(MembershipBrief(many=True))
+    def get_memberships(self, obj) -> list:
+        from apps.organizations.access import active_memberships
+
+        rows = active_memberships(obj).select_related("organization").prefetch_related("capabilities")
+        return MembershipBrief(rows.order_by("organization__name"), many=True).data
 
 
 class PublicView(APIView):
@@ -40,19 +79,38 @@ class PublicView(APIView):
 
 
 class TokenView(PublicView):
-    @extend_schema(request=TokenRequest, responses=TokenPair, operation_id="auth_token")
+    @extend_schema(request=TokenRequest, responses={200: TokenPair, 204: None}, operation_id="auth_token")
     def post(self, request):
         data = TokenRequest(data=request.data)
         data.is_valid(raise_exception=True)
-        return Response(services.login(**data.validated_data))
+        use_cookies = data.validated_data.pop("use_cookies")
+        tokens = services.login(**data.validated_data)
+        if not use_cookies:
+            return Response(TokenPair(tokens).data)
+        response = Response(status=204)
+        set_session_cookies(response, tokens)
+        return response
 
 
 class RefreshView(PublicView):
-    @extend_schema(request=RefreshRequest, responses=TokenPair, operation_id="auth_refresh")
+    @extend_schema(request=RefreshRequest, responses={200: TokenPair, 204: None}, operation_id="auth_refresh")
     def post(self, request):
         data = RefreshRequest(data=request.data)
         data.is_valid(raise_exception=True)
-        return Response(services.refresh(data.validated_data["refresh"]))
+        if data.validated_data.get("refresh"):
+            return Response(TokenPair(services.refresh(data.validated_data["refresh"])).data)
+        cookie = request.COOKIES.get(REFRESH_COOKIE)
+        if not cookie:
+            raise NotAuthenticated()
+        try:
+            tokens = services.refresh(cookie, csrf_check=lambda token: check_csrf(request, token))
+        except NotAuthenticated:
+            response = Response(error_body(NotAuthenticated.code, "Session expirée."), status=401)
+            clear_session_cookies(response)
+            return response
+        response = Response(status=204)
+        set_session_cookies(response, tokens)
+        return response
 
 
 class LogoutView(PublicView):
@@ -60,8 +118,12 @@ class LogoutView(PublicView):
     def post(self, request):
         data = RefreshRequest(data=request.data)
         data.is_valid(raise_exception=True)
-        services.logout(data.validated_data["refresh"])
-        return Response(status=204)
+        token = data.validated_data.get("refresh") or request.COOKIES.get(REFRESH_COOKIE)
+        if token:
+            services.logout(token)
+        response = Response(status=204)
+        clear_session_cookies(response)
+        return response
 
 
 class MfaEnrollView(APIView):

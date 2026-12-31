@@ -137,3 +137,72 @@ def test_outbox_retries_with_backoff_then_fails(monkeypatch):
     event.refresh_from_db()
     assert delays == [1, 5, 15, 60, 240]
     assert (event.state, event.attempts, event.last_error) == ("failed", 5, "ConnectionError")
+
+
+# --- Session web : cookies httpOnly et CSRF (7.1) ------------------------------------------------------------
+
+
+def web_login(user):
+    client = api()
+    response = client.post("/api/v1/auth/token", {"email": user.email, "password": PASSWORD, "use_cookies": True})
+    assert response.status_code == 204 and response.content == b""
+    return client, response
+
+
+def test_web_session_uses_httponly_cookies_and_never_exposes_tokens(world):
+    user = world.member_m.user
+    user.set_password(PASSWORD)
+    user.mfa_enabled = False
+    user.save()
+    client, response = web_login(user)
+    cookies = response.cookies
+    assert cookies["nysas_access"]["httponly"] and cookies["nysas_refresh"]["httponly"]
+    assert not cookies["nysas_csrf"]["httponly"]
+    assert {c["samesite"] for c in cookies.values()} == {"Lax"}
+    assert cookies["nysas_refresh"]["path"] == "/api/v1/auth"
+    me = client.get("/api/v1/me").json()
+    assert me["email"] == user.email
+    assert me["memberships"] == [
+        {
+            "membership_id": str(world.member_m.pk), "organization_id": str(world.org.pk),
+            "organization_name": "Client SA", "role": "member", "capabilities": [], "can_use_assistant": False,
+        }
+    ]  # fmt: skip
+
+
+def test_cookie_writes_require_the_csrf_header(world):
+    user = world.member_m.user
+    user.set_password(PASSWORD)
+    user.mfa_enabled = False
+    user.save()
+    client, response = web_login(user)
+    csrf = response.cookies["nysas_csrf"].value
+    assert client.patch("/api/v1/me", {"full_name": "Pirate"}).status_code == 403  # requête forgée par un tiers
+    assert client.patch("/api/v1/me", {"full_name": "Pirate"}, HTTP_X_CSRF_TOKEN="faux").status_code == 403
+    ok = client.patch("/api/v1/me", {"full_name": "Nouveau Nom"}, HTTP_X_CSRF_TOKEN=csrf)
+    assert ok.status_code == 200 and ok.json()["full_name"] == "Nouveau Nom"
+    # Un jeton en en-tête (mobile) n'a pas besoin de CSRF : il n'est pas envoyé automatiquement par le navigateur.
+    tokens = api().post("/api/v1/auth/token", {"email": user.email, "password": PASSWORD}).json()
+    assert set(tokens) == {"access", "refresh"}
+    mobile = api().patch("/api/v1/me", {"full_name": "Mobile"}, HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
+    assert mobile.status_code == 200
+
+
+def test_cookie_refresh_rotates_and_logout_clears(world):
+    user = world.member_m.user
+    user.set_password(PASSWORD)
+    user.mfa_enabled = False
+    user.save()
+    client, response = web_login(user)
+    csrf = response.cookies["nysas_csrf"].value
+    old_refresh = response.cookies["nysas_refresh"].value
+    assert client.post("/api/v1/auth/refresh", {}).status_code == 403  # sans CSRF
+    rotated = client.post("/api/v1/auth/refresh", {}, HTTP_X_CSRF_TOKEN=csrf)
+    assert rotated.status_code == 204 and rotated.cookies["nysas_refresh"].value != old_refresh
+    assert rotated.cookies["nysas_csrf"].value != csrf
+    assert api().post("/api/v1/auth/refresh", {"refresh": old_refresh}).status_code == 401  # usage unique
+    out = client.post("/api/v1/auth/logout", {})
+    assert out.status_code == 204 and out.cookies["nysas_access"].value == ""
+    assert client.get("/api/v1/me").status_code == 401
+    expired = client.post("/api/v1/auth/refresh", {}, HTTP_X_CSRF_TOKEN=rotated.cookies["nysas_csrf"].value)
+    assert expired.status_code == 401

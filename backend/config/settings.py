@@ -76,7 +76,7 @@ USE_I18N = True
 USE_TZ = True
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["common.authentication.JWTCookieAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["common.permissions.IsAuthenticatedWithMfa"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
@@ -117,7 +117,7 @@ CORS_ALLOW_CREDENTIALS = True
 CORS_EXPOSE_HEADERS = ["X-Correlation-Id", "Retry-After"]
 from corsheaders.defaults import default_headers  # noqa: E402
 
-CORS_ALLOW_HEADERS = [*default_headers, "idempotency-key", "x-correlation-id"]
+CORS_ALLOW_HEADERS = [*default_headers, "idempotency-key", "x-correlation-id", "x-csrf-token"]
 
 if APP_ENV in ("staging", "production"):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

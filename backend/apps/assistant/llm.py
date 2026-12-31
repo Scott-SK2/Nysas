@@ -68,11 +68,14 @@ class ScriptedProvider(LLMProvider):
 
 PROVIDERS = {
     "": "apps.assistant.llm.UnconfiguredProvider",
+    "demo": "apps.assistant.demo.DemoProvider",
 }
 
 
 def get_provider() -> LLMProvider:
     path = PROVIDERS.get(settings.LLM_PROVIDER, settings.LLM_PROVIDER)
+    if path == PROVIDERS["demo"] and settings.APP_ENV == "production":
+        return UnconfiguredProvider()  # le fournisseur de démonstration ne sert jamais de vrais utilisateurs
     return import_string(path)()
 
 

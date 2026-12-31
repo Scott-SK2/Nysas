@@ -71,6 +71,7 @@ class MissionSerializer(serializers.ModelSerializer):
     requester = PersonSerializer(read_only=True)
     validator = PersonSerializer(read_only=True)
     lead = serializers.SerializerMethodField()
+    lead_response = serializers.SerializerMethodField()
     overdue = serializers.SerializerMethodField()
 
     class Meta:
@@ -86,6 +87,7 @@ class MissionSerializer(serializers.ModelSerializer):
             "requester",
             "validator",
             "lead",
+            "lead_response",
             "due_at",
             "response_due_at",
             "priority",
@@ -108,6 +110,14 @@ class MissionSerializer(serializers.ModelSerializer):
         if not obj.lead_membership_id:
             return None
         return {"membership_id": str(obj.lead_membership_id), "full_name": obj.lead_membership.user.display_name}
+
+    @extend_schema_field(serializers.ChoiceField(choices=MissionAssignment.Response.choices, allow_null=True))
+    def get_lead_response(self, obj) -> str | None:
+        """Réponse à la demande principale : sans réponse, refus et délai dépassé restent distincts (US-08)."""
+        for assignment in obj.assignments.all():
+            if assignment.is_lead_target and assignment.removed_at is None:
+                return assignment.response
+        return None
 
     def get_overdue(self, obj) -> bool:
         return services.is_overdue(obj)

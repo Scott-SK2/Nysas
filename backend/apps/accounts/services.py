@@ -68,7 +68,9 @@ def _verify_otp(user, code: str) -> bool:
 
 def issue_tokens(user) -> dict:
     refresh = RefreshToken.for_user(user)
-    return {"access": str(refresh.access_token), "refresh": str(refresh)}
+    # Valeur anti-CSRF signée dans les deux jetons ; elle ne sert qu'à l'authentification par cookie.
+    refresh["csrf"] = secrets.token_urlsafe(24)
+    return {"access": str(refresh.access_token), "refresh": str(refresh), "csrf": refresh["csrf"]}
 
 
 def login(email: str, password: str, otp: str | None = None) -> dict:
@@ -94,9 +96,13 @@ def login(email: str, password: str, otp: str | None = None) -> dict:
     return issue_tokens(user)
 
 
-def refresh(refresh_token: str) -> dict:
+def refresh(refresh_token: str, *, csrf_check=None) -> dict:
+    """Rotation : l'ancien jeton de renouvellement est invalidé. `csrf_check(token)` est appelé quand le
+    jeton vient d'un cookie."""
     try:
         token = RefreshToken(refresh_token)
+        if csrf_check is not None:
+            csrf_check(token)
         user = User.objects.filter(pk=token["user_id"], status=User.Status.ACTIVE).first()
         if user is None:
             raise NotAuthenticated()

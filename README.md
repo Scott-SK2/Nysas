@@ -7,12 +7,14 @@ La référence est le cahier des charges développeurs v1.0 ; les numéros entre
 
 | Lot | Contenu | État |
 | --- | --- | --- |
-| S0 | Dépôt, CI, environnement local, schéma, contrat OpenAPI | Fait côté API. Staging et maquettes d'écrans à faire. |
+| S0 | Dépôt, CI, environnement local, schéma, contrat OpenAPI | Fait. Staging à faire. |
 | S1 | Comptes, MFA, organisations, invitations, équipes, permissions, audit, e-mails | Fait. |
 | S2 | Agenda, missions, affectations, états, commentaires, sous-tâches | Fait, sauf les pièces jointes. |
 | S3 | Assistant texte, outils, politique, approbations, groupes d'actions | Fait avec un fournisseur factice. Reste à brancher un vrai fournisseur et à mesurer le jeu de 100 commandes. |
 | S4 | Dictée, push, préférences, plages silencieuses | À faire (l'outbox et les rappels existent). |
-| S5 | Export, suppression de compte, durcissement, tests de bout en bout | À faire. |
+| S5 | Export, suppression de compte, durcissement, tests de bout en bout | Bout en bout web fait. Le reste est à faire. |
+| Web | Les dix écrans du chapitre 10 | Fait, sauf fichiers, dictée, export, suppression et préférences de notification. Gestion des membres limitée aux invitations. |
+| Mobile | Expo | À faire. |
 | Web, mobile | Next.js, Expo, client d'API généré | À faire. |
 
 Le scénario de référence (2.1) fonctionne de bout en bout par l'API, sans IA
@@ -60,6 +62,26 @@ Ouvrir un vrai espace client (l'inscription se fait ensuite sur invitation) :
 ```bash
 python manage.py create_tenant --email dirigeant@exemple.be --full-name "Prénom Nom" --tenant "Client" --organization "Client SA"
 ```
+
+## Application web
+
+```bash
+cd web
+npm ci
+API_ORIGIN=http://localhost:8000 npm run dev      # http://localhost:3000
+```
+
+Le navigateur ne parle qu'à l'origine du web : Next.js relaie `/api/v1` vers `API_ORIGIN` (lu à la
+compilation pour `npm run build`). Les jetons vivent dans des cookies httpOnly ; chaque écriture porte un
+en-tête `X-CSRF-Token`. Les textes sont dans `web/src/i18n/fr.ts`, le client d'API est généré depuis
+`docs/openapi.yaml` (`npm run api:types`).
+
+Pour essayer l'assistant sans clé d'API, lancer l'API avec `LLM_PROVIDER=demo` : un faux assistant à règles
+fixes, qui ne comprend que des phrases proches du scénario de référence. Il est refusé en production.
+
+Tests de bout en bout (Playwright, avec contrôle d'accessibilité axe) : créer une fois la base
+`nysas_e2e`, puis `npx playwright test`. Le script remet cette base à zéro, charge les données fictives,
+compile le web et joue le scénario captation avec et sans IA.
 
 ## Vérifier
 

@@ -60,3 +60,9 @@ de renvoyer `status: needs_input` et la liste `missing` de l'exemple 7.5 sans an
 
 Adaptateur d'un vrai fournisseur, jeu de 100 commandes annotées et sa mesure (85 % attendus), dictée et
 transcription (lot S4).
+
+## 9. Fournisseur de démonstration (ajout du lot web)
+
+`LLM_PROVIDER=demo` branche `apps/assistant/demo.py` : quelques expressions régulières, aucune IA. Il sert à
+essayer l'interface et à faire tourner les tests de bout en bout sans clé. Il ne dit rien de la qualité d'un
+vrai modèle, et `get_provider` le remplace par « non configuré » en production.

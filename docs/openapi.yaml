@@ -12,6 +12,7 @@ paths:
       - assignments
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -33,6 +34,7 @@ paths:
       - assignments
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -56,6 +58,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -77,6 +80,7 @@ paths:
       - assistant
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -104,6 +108,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -124,6 +129,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -138,6 +144,7 @@ paths:
       - assistant
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -156,6 +163,7 @@ paths:
               $ref: '#/components/schemas/ProfileRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -173,7 +181,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RefreshRequestRequest'
-        required: true
       responses:
         '204':
           description: No response body
@@ -184,6 +191,7 @@ paths:
       - auth
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -204,6 +212,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -249,7 +258,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RefreshRequestRequest'
-        required: true
       responses:
         '200':
           content:
@@ -257,6 +265,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
           description: ''
+        '204':
+          description: No response body
   /api/v1/auth/token:
     post:
       operationId: auth_token
@@ -275,6 +285,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
           description: ''
+        '204':
+          description: No response body
   /api/v1/availability:
     get:
       operationId: availability_list
@@ -300,6 +312,7 @@ paths:
       - availability
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -319,6 +332,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -340,6 +354,7 @@ paths:
       - availability
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -350,6 +365,7 @@ paths:
       - conversations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -371,6 +387,7 @@ paths:
       - conversations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -391,6 +408,7 @@ paths:
       - conversations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -416,6 +434,7 @@ paths:
       - events
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -435,6 +454,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -456,6 +476,7 @@ paths:
       - events
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -481,6 +502,7 @@ paths:
               $ref: '#/components/schemas/PatchedEventUpdateRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -507,6 +529,7 @@ paths:
               $ref: '#/components/schemas/EventCancelRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -534,6 +557,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -555,6 +579,7 @@ paths:
       - invitations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -589,6 +614,7 @@ paths:
       - me
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -607,6 +633,7 @@ paths:
               $ref: '#/components/schemas/PatchedMeRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -633,6 +660,7 @@ paths:
               $ref: '#/components/schemas/PatchedMembershipRoleChangeRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -653,6 +681,7 @@ paths:
       - memberships
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -676,6 +705,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -725,6 +755,7 @@ paths:
       - missions
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -744,6 +775,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -765,6 +797,7 @@ paths:
       - missions
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -790,6 +823,7 @@ paths:
               $ref: '#/components/schemas/PatchedMissionUpdateRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -816,6 +850,7 @@ paths:
               $ref: '#/components/schemas/AssignmentCreateRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -837,6 +872,7 @@ paths:
       - missions
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -863,6 +899,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -884,6 +921,7 @@ paths:
       - missions
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -905,6 +943,7 @@ paths:
       - missions
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -931,6 +970,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -958,6 +998,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -977,6 +1018,7 @@ paths:
       - notifications
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -998,6 +1040,7 @@ paths:
       - notifications
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1012,6 +1055,7 @@ paths:
       - organizations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1031,6 +1075,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -1057,6 +1102,7 @@ paths:
               $ref: '#/components/schemas/PatchedOrganizationRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1078,6 +1124,7 @@ paths:
       - organizations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1099,6 +1146,7 @@ paths:
       - organizations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1125,6 +1173,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -1146,6 +1195,7 @@ paths:
       - organizations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1172,6 +1222,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -1193,6 +1244,7 @@ paths:
       - organizations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1214,6 +1266,7 @@ paths:
       - organizations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1240,6 +1293,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -1261,6 +1315,7 @@ paths:
       - organizations
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1287,6 +1342,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -1313,6 +1369,7 @@ paths:
               $ref: '#/components/schemas/PatchedProjectRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1327,6 +1384,7 @@ paths:
       - reminders
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1345,6 +1403,7 @@ paths:
               $ref: '#/components/schemas/ReminderWriteRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '201':
           content:
@@ -1371,6 +1430,7 @@ paths:
               $ref: '#/components/schemas/PatchedReminderWriteRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1391,6 +1451,7 @@ paths:
       - reminders
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -1413,6 +1474,7 @@ paths:
               $ref: '#/components/schemas/PatchedTaskRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1439,6 +1501,7 @@ paths:
               $ref: '#/components/schemas/PatchedTeamRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1459,6 +1522,7 @@ paths:
       - teams
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -1487,6 +1551,7 @@ paths:
               $ref: '#/components/schemas/TeamMemberUpdateRequest'
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -1513,6 +1578,7 @@ paths:
       - teams
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -1523,6 +1589,7 @@ paths:
       - today
       security:
       - jwtAuth: []
+        cookieAuth: []
       responses:
         '200':
           content:
@@ -2470,11 +2537,19 @@ components:
           readOnly: true
         mfa_required:
           type: boolean
+          description: 'Vrai si l''enrôlement MFA conditionne l''accès : rôle concerné,
+            et règle appliquée dans cet environnement.'
+          readOnly: true
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/MembershipBrief'
           readOnly: true
       required:
       - email
       - full_name
       - id
+      - memberships
       - mfa_enabled
       - mfa_required
       - timezone
@@ -2512,6 +2587,34 @@ components:
       - organization_id
       - role
       - user
+    MembershipBrief:
+      type: object
+      properties:
+        membership_id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        organization_name:
+          type: string
+        role:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        can_use_assistant:
+          type: boolean
+          readOnly: true
+      required:
+      - can_use_assistant
+      - capabilities
+      - membership_id
+      - organization_id
+      - organization_name
+      - role
     MembershipPage:
       type: object
       properties:
@@ -2619,6 +2722,12 @@ components:
           - $ref: '#/components/schemas/MissionLead'
           nullable: true
           readOnly: true
+        lead_response:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/AssignmentResponseEnum'
+          - $ref: '#/components/schemas/NullEnum'
         due_at:
           type: string
           format: date-time
@@ -2653,6 +2762,7 @@ components:
       - event
       - id
       - lead
+      - lead_response
       - organization_id
       - overdue
       - project_id
@@ -2748,6 +2858,12 @@ components:
           - $ref: '#/components/schemas/MissionLead'
           nullable: true
           readOnly: true
+        lead_response:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/AssignmentResponseEnum'
+          - $ref: '#/components/schemas/NullEnum'
         due_at:
           type: string
           format: date-time
@@ -2787,6 +2903,7 @@ components:
       - event
       - id
       - lead
+      - lead_response
       - organization_id
       - overdue
       - project_id
@@ -2893,6 +3010,9 @@ components:
       - next
       - previous
       - results
+    NullEnum:
+      enum:
+      - null
     Organization:
       type: object
       properties:
@@ -3472,8 +3592,7 @@ components:
         refresh:
           type: string
           minLength: 1
-      required:
-      - refresh
+          description: 'Absent : le cookie de session est utilisé.'
     Reminder:
       type: object
       properties:
@@ -3860,6 +3979,10 @@ components:
           minLength: 1
         otp:
           type: string
+        use_cookies:
+          type: boolean
+          default: false
+          description: 'Web : les jetons sont posés en cookies httpOnly, réponse 204.'
       required:
       - email
       - password
@@ -3925,6 +4048,10 @@ components:
         * `organization` - Organization
         * `participants` - Participants
   securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: nysas_access
     jwtAuth:
       type: http
       scheme: bearer
