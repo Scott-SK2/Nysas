@@ -30,6 +30,15 @@ services:
   redis:
     image: redis:7
 
+  # Antivirus réel, facultatif en local : `docker compose --profile clamav up`, puis FILE_SCANNER=clamd.
+  clamav:
+    image: clamav/clamav:1.5
+    profiles: [clamav]
+    environment:
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+    ports:
+      - "3310:3310"
+
   api:
     <<: *backend
     command: sh -c "python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --reload"

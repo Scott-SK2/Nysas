@@ -19,11 +19,13 @@ envVarGroups:
         value: demo
       - key: STT_PROVIDER
         value: demo
-      # Fichiers : bucket R2 propre au staging. Faux antivirus (ne reconnaît que le fichier de test EICAR).
+      # Fichiers : bucket R2 propre au staging, analysés par le service privé ClamAV ci-dessous.
       - key: FILE_STORAGE
         value: r2
       - key: FILE_SCANNER
-        value: signature
+        value: clamd
+      - key: CLAMD_PORT
+        value: "3310"
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_BUCKET
@@ -61,6 +63,20 @@ services:
     maxmemoryPolicy: noeviction # file Celery : ne jamais évincer de tâches
     ipAllowList: []
 
+  # Antivirus (cahier 11.1) : joignable uniquement par le réseau privé. Il charge environ 1 Go de signatures
+  # en mémoire : ne pas descendre sous l'offre à 2 Go. freshclam, inclus, tient les signatures à jour.
+  - type: pserv
+    name: nysas-staging-clamav
+    runtime: image
+    image:
+      url: docker.io/clamav/clamav:1.5
+    region: frankfurt
+    plan: standard
+    envVars:
+      # Pas de double chargement des signatures pendant une mise à jour : la mémoire doublerait.
+      - key: CLAMD_CONF_ConcurrentDatabaseReload
+        value: "no"
+
   - type: web
     name: nysas-staging-api
     runtime: docker
@@ -86,6 +102,11 @@ services:
           type: keyvalue
           name: nysas-staging-redis
           property: connectionString
+      - key: CLAMD_HOST
+        fromService:
+          type: pserv
+          name: nysas-staging-clamav
+          property: host
 
   - type: worker
     name: nysas-staging-worker
