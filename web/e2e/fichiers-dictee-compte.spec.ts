@@ -61,8 +61,9 @@ test("fichiers d'une mission : dépôt, analyse, téléchargement, refus, suppre
   expect((await readFile(await download.path())).equals(PDF)).toBe(true);
 
   // Un fichier infecté est refusé : pas de téléchargement possible.
-  await input.setInputFiles({ name: "piege.pdf", mimeType: "application/pdf", buffer: Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from(EICAR)]) });
-  const infected = page.getByRole("listitem").filter({ hasText: "piege.pdf" });
+  // Le fichier de test EICAR seul, tel que ClamAV le reconnaît (E2E_FILE_SCANNER=clamd) comme le faux antivirus.
+  await input.setInputFiles({ name: "piege.txt", mimeType: "text/plain", buffer: Buffer.from(EICAR) });
+  const infected = page.getByRole("listitem").filter({ hasText: "piege.txt" });
   await expect(infected.getByText("Refusé")).toBeVisible();
   await expect(infected.getByRole("button", { name: /Télécharger/ })).toHaveCount(0);
 

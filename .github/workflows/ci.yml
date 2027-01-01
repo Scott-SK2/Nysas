@@ -21,9 +21,17 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U nysas" --health-interval 5s --health-timeout 5s --health-retries 10
+      # Vrai ClamAV, pour tests/test_clamd_live.py (la même version que sur Render).
+      clamav:
+        image: clamav/clamav:1.5
+        env:
+          CLAMAV_NO_FRESHCLAMD: "true"
+        ports: ["3310:3310"]
+        options: --health-interval 5s
     env:
       APP_ENV: test
       DATABASE_URL: postgres://nysas:nysas@localhost:5432/nysas
+      CLAMD_TEST_HOST: localhost
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
